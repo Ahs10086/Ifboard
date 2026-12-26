@@ -417,10 +417,8 @@ final class CandidateBarView: UIView, UICollectionViewDataSource, UICollectionVi
         buttonsStack.translatesAutoresizingMaskIntoConstraints = false
         idleBarView.addSubview(buttonsStack)
 
+        // 简化版工具栏：只留表情与设置
         let toolPairs: [(ToolCircleButton, String, Selector)] = [
-            (translateButton, "翻译", #selector(handleTranslateTap)),
-            (undoButton, "撤销", #selector(handleUndoTap)),
-            (clipboardButton, "剪贴板", #selector(handleClipboardTap)),
             (emojiButton, "表情", #selector(handleEmojiTap)),
             (settingsButton, "设置", #selector(handleSettingsTap)),
         ]

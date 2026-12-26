@@ -1590,7 +1590,7 @@ private enum PolishSettingsKey {
     static let langSwitchKeyBehavior = "ifboard.kb.lang_switch_behavior"
     static let punctuationPosition = "ifboard.theme.punctuation_position"
     static let keyCornerRadiusOverride = "ifboard.theme.key_corner_radius"
-    static let keyboardHeightScalePercent = "ifboard.kb.height_scale_percent"
+    static let keyboardHeightScalePercent = "ifboard.kb.height_scale_percent_simple"
     static let hideUnsupportedEmojis = "ifboard.emoji.hide_unsupported"
     static let expandedCandidateGridSpanPortrait = "ifboard.kb.expanded_grid_span_portrait"
     static let expandedCandidateGridSpanLandscape = "ifboard.kb.expanded_grid_span_landscape"
@@ -1648,7 +1648,7 @@ private final class PolishHotCacheBox {
         var langSwitchKeyBehavior: LangSwitchKeyBehavior = .toggleAscii
         var punctuationPosition: PunctuationPosition = .topRight
         var keyCornerRadiusOverride: Int = 0
-        var keyboardHeightScalePercent: Int = 100
+        var keyboardHeightScalePercent: Int = 125
         var hideUnsupportedEmojis: Bool = true
         var expandedCandidateGridSpanPortrait: Int = 6
         var expandedCandidateGridSpanLandscape: Int = 8
@@ -1712,7 +1712,7 @@ extension SharedSettings {
             next.keyCornerRadiusOverride = min(22, max(0, d.integer(forKey: PolishSettingsKey.keyCornerRadiusOverride)))
         }
         if d.object(forKey: PolishSettingsKey.keyboardHeightScalePercent) != nil {
-            next.keyboardHeightScalePercent = min(115, max(85, d.integer(forKey: PolishSettingsKey.keyboardHeightScalePercent)))
+            next.keyboardHeightScalePercent = min(140, max(85, d.integer(forKey: PolishSettingsKey.keyboardHeightScalePercent)))
         }
         next.hideUnsupportedEmojis = (d.object(forKey: PolishSettingsKey.hideUnsupportedEmojis) != nil)
             ? d.bool(forKey: PolishSettingsKey.hideUnsupportedEmojis) : true
@@ -2046,7 +2046,7 @@ extension SharedSettings {
             return v
         }
         set {
-            let clamped = min(115, max(85, newValue))
+            let clamped = min(140, max(85, newValue))
             ensurePolishCacheLoaded()
             let box = PolishHotCacheBox.shared
             box.lock.lock()

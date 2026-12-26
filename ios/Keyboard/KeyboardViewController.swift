@@ -812,6 +812,8 @@ final class KeyboardViewController: UIInputViewController,
     }
 
     private func applyOneHandedLayout(_ mode: OneHandedMode, animated: Bool) {
+        // 简化版：单手侧栏（换边/恢复）已移除，始终全宽
+        let mode: OneHandedMode = .off
         guard appliedOneHandedMode != mode else { return }
         appliedOneHandedMode = mode
         keyboard.cancelAllInteractions()

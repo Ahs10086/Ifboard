@@ -1067,7 +1067,7 @@ struct AppearanceSettingsView: View {
                             .foregroundStyle(Color.secondary)
                             .monospacedDigit()
                     }
-                    Slider(value: $store.keyboardHeightScalePercent, in: 85...115, step: 5)
+                    Slider(value: $store.keyboardHeightScalePercent, in: 85...140, step: 5)
                     Text(SettingDescriptions.keyboardHeightScale)
                         .font(.caption)
                         .foregroundStyle(Color.secondary)

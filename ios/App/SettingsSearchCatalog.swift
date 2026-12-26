@@ -21,7 +21,8 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
         if SharedSettings.isPadDevice {
             return allCases
         }
-        return allCases.filter { $0 != .tablet }
+        // 简化版：首页只留常用分类，其余仍可搜索进入
+        return [.inputSchema, .appearance, .soundHaptic, .syncTransfer, .about]
     }
 
     var title: String {

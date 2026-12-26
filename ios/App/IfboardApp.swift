@@ -206,6 +206,7 @@ struct ContentView: View {
                     keyboardSetupBannerSection
                 }
                 brandSummarySection
+                commonSection
                 categoriesSection
             }
         }
@@ -399,7 +400,7 @@ struct ContentView: View {
                         Text("启用 Ifboard 键盘")
                             .font(.headline)
                             .foregroundStyle(Color.primary)
-                        Text("前往「设置 → 通用 → 键盘 → 添加新键盘」勾选 Ifboard，并打开「允许完全访问」。")
+                        Text("前往「设置 → 通用 → 键盘 → 添加新键盘」勾选 Ifboard。「允许完全访问」保持关闭即可打字。")
                             .font(.caption)
                             .foregroundStyle(Color.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -469,6 +470,26 @@ struct ContentView: View {
             }
             .padding(.vertical, 2)
             .warmCardRow()
+        }
+    }
+
+    // MARK: - 常用（简化版首页直达）
+
+    private var commonSection: some View {
+        Section("常用") {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text("键盘高度")
+                    Spacer()
+                    Text("\(Int(store.keyboardHeightScalePercent.rounded()))%")
+                        .foregroundStyle(Color.secondary)
+                }
+                Slider(value: $store.keyboardHeightScalePercent, in: 85...140, step: 5)
+                Text("默认 125% 为大键高键盘，改完切回键盘生效。")
+                    .font(.caption)
+                    .foregroundStyle(Color.secondary)
+            }
+            Toggle("滑行输入", isOn: $store.glideTyping)
         }
     }
 
