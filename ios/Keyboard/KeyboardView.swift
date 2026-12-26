@@ -1237,11 +1237,10 @@ final class KeyboardView: UIView {
             fill.setFill()
             let path = keyPath(for: key)
             path.fill()
-            if keyBorder && keyBorderStroke {
-                theme.divider.withAlphaComponent(theme.isDark ? 0.55 : 0.72).setStroke()
-                path.lineWidth = 0.75
-                path.stroke()
-            }
+            // 简洁高级感：所有键面一圈极细描边，深浅色都只起分层作用
+            theme.divider.withAlphaComponent(theme.isDark ? 0.38 : 0.45).setStroke()
+            path.lineWidth = 0.5
+            path.stroke()
         }
 
         // 触控板模式下只保留空白键帽，文字与图标全部淡出（对齐 Apple 默认键盘）

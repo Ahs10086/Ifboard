@@ -16,13 +16,13 @@ enum AppTheme {
     }
 
     /// 主题暖橙（陶土色 `#D97757`）
-    static let brand = dynamicColor(light: 0xD97757, dark: 0xDF8263)
+    static let brand = dynamicColor(light: 0x2F6BFF, dark: 0x6B9BFF)
     /// 浅色下更深一点的主题文字色，深色下偏亮保证可读性
-    static let brandInk = dynamicColor(light: 0xC6613F, dark: 0xE69072)
+    static let brandInk = dynamicColor(light: 0x2456CC, dark: 0x8DB4FF)
     /// 主题色柔和底色（图标徽章 / 选中高亮 / 引导卡片）
-    static let brandSoft = dynamicColor(light: 0xD97757, dark: 0xD97757, lightAlpha: 0.14, darkAlpha: 0.24)
+    static let brandSoft = dynamicColor(light: 0x2F6BFF, dark: 0x2F6BFF, lightAlpha: 0.10, darkAlpha: 0.20)
     /// 搜索定位闪光底色
-    static let highlightFill = dynamicColor(light: 0xD97757, dark: 0xD97757, lightAlpha: 0.22, darkAlpha: 0.30)
+    static let highlightFill = dynamicColor(light: 0x2F6BFF, dark: 0x2F6BFF, lightAlpha: 0.16, darkAlpha: 0.26)
 
     /// 鼠尾草绿（正常 / 已连接 / 已启用）
     static let sage = dynamicColor(light: 0x6A7A58, dark: 0x8FA17A)
@@ -33,13 +33,13 @@ enum AppTheme {
     static let amberSoft = dynamicColor(light: 0xD97706, dark: 0xD97706, lightAlpha: 0.14, darkAlpha: 0.22)
 
     /// 页面画布底色（暖纸米白 / 暖炭黑）
-    static let canvas = dynamicColor(light: 0xF5F4ED, dark: 0x141413)
+    static let canvas = dynamicColor(light: 0xF2F3F7, dark: 0x0F1013)
     /// 卡片 / 列表行底色
-    static let card = dynamicColor(light: 0xFFFFFF, dark: 0x222220)
+    static let card = dynamicColor(light: 0xFFFFFF, dark: 0x1C1E24)
     /// 次级内嵌块底色（如预览区、提示框）
-    static let subtleSurface = dynamicColor(light: 0xFAF9F5, dark: 0x2A2A27)
+    static let subtleSurface = dynamicColor(light: 0xF7F8FA, dark: 0x24262E)
     /// 细描边
-    static let border = dynamicColor(light: 0xE6E1D6, dark: 0x353532)
+    static let border = dynamicColor(light: 0xE2E5EC, dark: 0x30333C)
 }
 
 /// 检测 Ifboard 键盘扩展是否已在系统「设置 → 通用 → 键盘」中启用
@@ -69,25 +69,25 @@ struct IfboardLogoBadge: View {
                 .fill(
                     LinearGradient(
                         colors: [
-                            Color(red: 0xE3 / 255.0, green: 0x86 / 255.0, blue: 0x67 / 255.0),
-                            Color(red: 0xBC / 255.0, green: 0x57 / 255.0, blue: 0x36 / 255.0),
+                            Color(red: 0x4D / 255.0, green: 0x84 / 255.0, blue: 0xFF / 255.0),
+                            Color(red: 0x24 / 255.0, green: 0x56 / 255.0, blue: 0xCC / 255.0),
                         ],
                         startPoint: .top,
                         endPoint: .bottom
                     )
                 )
             RoundedRectangle(cornerRadius: size * 0.18, style: .continuous)
-                .fill(Color(red: 0xFA / 255.0, green: 0xF9 / 255.0, blue: 0xF5 / 255.0))
+                .fill(Color.white)
                 .padding(size * 0.14)
                 .overlay(alignment: .center) {
                     Text("If")
                         .font(.system(size: size * 0.42, weight: .bold, design: .serif))
-                        .foregroundStyle(Color(red: 0xC6 / 255.0, green: 0x61 / 255.0, blue: 0x3F / 255.0))
+                        .foregroundStyle(Color(red: 0x24 / 255.0, green: 0x56 / 255.0, blue: 0xCC / 255.0))
                         .offset(x: -size * 0.02, y: -size * 0.02)
                 }
                 .overlay(alignment: .topTrailing) {
                     Circle()
-                        .fill(Color(red: 0x7D / 255.0, green: 0x8B / 255.0, blue: 0x6A / 255.0))
+                        .fill(Color(red: 0x2F / 255.0, green: 0x6B / 255.0, blue: 0xFF / 255.0))
                         .frame(width: size * 0.12, height: size * 0.12)
                         .padding(size * 0.22)
                 }
