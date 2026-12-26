@@ -37,26 +37,26 @@ struct IfboardTheme {
 
     static let nativeNeutralLight = IfboardTheme(
         isDark: false,
-        background: color(0xFFE1E2E6),              // rgb(225,226,230)
-        surfaceContainerHigh: color(0xFFD8D8D8),    // 纯中性灰
+        background: color(0xFFECEEF3),              // 豆包式干净浅灰底
+        surfaceContainerHigh: color(0xFFE2E5EC),
         keyBackground: color(0xFFFFFFFF),           // 纯白
-        keyText: color(0xFF000000),                 // 纯黑
-        candidateText: color(0xFF000000),
-        candidateComment: color(0xFF636363),        // 中性深灰
+        keyText: color(0xFF17191D),
+        candidateText: color(0xFF17191D),
+        candidateComment: color(0xFF737B8C),
         // 2026-12-05 与 iOS 27 原生键盘同屏截图逐像素对比：功能键（Shift / 删除 / 123 / 表情）与字母键同为纯白，
         // 按键底部没有阴影；回车键在搜索 / 前往 / 发送等输入框是系统蓝（见 KeyboardView.nativeActionReturnColor）
-        altKeyBackground: color(0xFFFFFFFF),
-        altKeyText: color(0xFF000000),
-        accentKeyBackground: color(0xFFFFFFFF),
-        accentKeyText: color(0xFF000000),
+        altKeyBackground: color(0xFFDCE1EA),
+        altKeyText: color(0xFF2B3038),
+        accentKeyBackground: color(0xFFDCE1EA),
+        accentKeyText: color(0xFF2B3038),
         keyPressHighlight: color(0x1F000000),       // 黑 @ 12%
-        keyShadow: .clear,
+        keyShadow: color(0x140F172A),
         popupBackground: color(0xFFFFFFFF),
         popupGlassBackground: color(0xD1FFFFFF),    // 纯白 @ 82%
         popupGlassStroke: color(0x1F000000),        // 浅色中性描边
-        popupText: color(0xFF000000),
-        divider: color(0xFFC7C7C7),
-        genericActiveBackground: color(0xFF3A3A3A), // 焦点圆 / 滑选连线 / 激活胶囊：深中性灰
+        popupText: color(0xFF17191D),
+        divider: color(0xFFD5DAE4),
+        genericActiveBackground: color(0xFF2F6BFF),
         genericActiveForeground: color(0xFFFFFFFF), // 纯白
         scrim: color(0x33000000),
         signatureDot: color(0x733A3A3A)             // 无色主题下圆点同样保持中性灰
@@ -64,25 +64,25 @@ struct IfboardTheme {
 
     static let nativeNeutralDark = IfboardTheme(
         isDark: true,
-        background: color(0xFF212121),              // rgb(33,33,33)
-        surfaceContainerHigh: color(0xFF333333),    // 中性暗灰
-        keyBackground: color(0xFF434343),           // rgb(67,67,67)，原生同屏实测
-        keyText: color(0xFFFFFFFF),                 // 纯白
-        candidateText: color(0xFFFFFFFF),
-        candidateComment: color(0xFFA6A6A6),        // 中性浅灰
-        altKeyBackground: color(0xFF434343),        // 功能键与字母键同色（原生同屏实测）
-        altKeyText: color(0xFFFFFFFF),
-        accentKeyBackground: color(0xFF434343),
-        accentKeyText: color(0xFFFFFFFF),
+        background: color(0xFF17181C),
+        surfaceContainerHigh: color(0xFF24262E),
+        keyBackground: color(0xFF2D3038),
+        keyText: color(0xFFF5F6F8),
+        candidateText: color(0xFFF5F6F8),
+        candidateComment: color(0xFFA8ADB8),
+        altKeyBackground: color(0xFF23252B),
+        altKeyText: color(0xFFE8EAF0),
+        accentKeyBackground: color(0xFF23252B),
+        accentKeyText: color(0xFFE8EAF0),
         keyPressHighlight: color(0x33FFFFFF),       // 白 @ 20%
         keyShadow: .clear,
-        popupBackground: color(0xFF434343),
-        popupGlassBackground: color(0xD1434343),    // #434343 @ 82%
+        popupBackground: color(0xFF2D3038),
+        popupGlassBackground: color(0xD12D3038),
         popupGlassStroke: color(0x1FFFFFFF),
-        popupText: color(0xFFFFFFFF),
-        divider: color(0xFF555555),
-        genericActiveBackground: color(0xFFE5E5E5), // 焦点圆 / 滑选连线 / 激活胶囊：近白中性色
-        genericActiveForeground: color(0xFF1C1C1C), // 深灰文字
+        popupText: color(0xFFF5F6F8),
+        divider: color(0xFF3A3D47),
+        genericActiveBackground: color(0xFF6B9BFF),
+        genericActiveForeground: color(0xFFFFFFFF),
         scrim: color(0x33000000),
         signatureDot: color(0x80D4D4D4)             // 无色主题下圆点同样保持中性灰
     )
@@ -217,28 +217,28 @@ enum KeyStyle {
     static let candidateBarHeight: CGFloat = KeyboardLayoutMetrics.candidateBarHeight
 
     // ---- 安卓对齐的圆角（ThemePrefs.keyRadius = 7dp；窄屏 <380dp 按 KeyboardLayoutMetrics 收至 6dp） ----
-    static let cornerRadius: CGFloat = 7
+    static let cornerRadius: CGFloat = 10
 
     static func keyCornerRadius(forWidth width: CGFloat) -> CGFloat {
         guard width > 0 else { return cornerRadius }
-        return width < 380 ? 6.0 : 7.0
+        return width < 380 ? 9.0 : 10.0
     }
 
     // ---- 安卓对齐的字体（Google Sans Regular，首次访问后全局常驻缓存，避免每帧查表） ----
-    static let letterFont: UIFont = GboardFont.font(ofSize: 25)
-    static let uppercaseLetterFont: UIFont = GboardFont.font(ofSize: 21.5)
+    static let letterFont: UIFont = UIFont.systemFont(ofSize: 24, weight: .regular)
+    static let uppercaseLetterFont: UIFont = UIFont.systemFont(ofSize: 21, weight: .regular)
     static let topRowHintFont: UIFont = GboardFont.font(ofSize: 10.5)
     static let actionHintFont: UIFont = GboardFont.font(ofSize: 8.5)
     static let symbolFont: UIFont = GboardFont.font(ofSize: 26)
     static let numberStripFont: UIFont = GboardFont.font(ofSize: 25.5)
-    static let functionFont: UIFont = GboardFont.font(ofSize: 19.5)
+    static let functionFont: UIFont = UIFont.systemFont(ofSize: 17, weight: .medium)
     static let langSwitchFont: UIFont = GboardFont.font(ofSize: 17.5)
     static let digitGridFont: UIFont = GboardFont.font(ofSize: 13.5)
-    static let spaceLabelFont: UIFont = GboardFont.font(ofSize: 13)
+    static let spaceLabelFont: UIFont = UIFont.systemFont(ofSize: 13, weight: .medium)
     static let previewBubbleFont: UIFont = GboardFont.font(ofSize: 24)
     static let popupKeyFont: UIFont = GboardFont.font(ofSize: 22)
-    static let candidateFont: UIFont = GboardFont.font(ofSize: 20)
-    static let candidateCommentFont: UIFont = GboardFont.font(ofSize: 11)
+    static let candidateFont: UIFont = UIFont.systemFont(ofSize: 19, weight: .medium)
+    static let candidateCommentFont: UIFont = UIFont.systemFont(ofSize: 11, weight: .regular)
 
     static func theme(_ dark: Bool) -> IfboardTheme {
         IfboardTheme.current(dark: dark)

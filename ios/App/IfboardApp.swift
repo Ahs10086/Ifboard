@@ -442,7 +442,7 @@ struct ContentView: View {
                 IfboardLogoBadge(size: 42)
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
-                        Text("Ifboard 控制中心")
+                        Text("Ifboard")
                             .font(.subheadline.weight(.semibold))
                         StatusPillBadge(
                             text: store.schema.statusLabel,
@@ -485,11 +485,13 @@ struct ContentView: View {
                         .foregroundStyle(Color.secondary)
                 }
                 Slider(value: $store.keyboardHeightScalePercent, in: 85...140, step: 5)
+                    .tint(AppTheme.brand)
                 Text("默认 125% 为大键高键盘，改完切回键盘生效。")
                     .font(.caption)
                     .foregroundStyle(Color.secondary)
             }
             Toggle("滑行输入", isOn: $store.glideTyping)
+                .tint(AppTheme.brand)
         }
     }
 

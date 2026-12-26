@@ -45,13 +45,13 @@ public enum KeyboardLayoutMetrics {
     /// 总高仍是 249pt：行距 11→9（三处共 6pt）让给栏。
     public static let candidateBarHeight: CGFloat = 40
     public static let portraitRowHeight: CGFloat = 45
-    public static let portraitRowGap: CGFloat = 9
+    public static let portraitRowGap: CGFloat = 10
     public static let landscapeRowHeight: CGFloat = 36
     public static let landscapeRowGap: CGFloat = 5
-    public static let keyGap: CGFloat = 6.3
-    public static let sideInset: CGFloat = 6.7
-    public static let topInset: CGFloat = 2
-    public static let bottomInset: CGFloat = 0
+    public static let keyGap: CGFloat = 7.2
+    public static let sideInset: CGFloat = 8
+    public static let topInset: CGFloat = 4
+    public static let bottomInset: CGFloat = 4
     public static let numberRowGap: CGFloat = 4.8
     public static let numberKeyGap: CGFloat = 4.8
     public static let numberSideInset: CGFloat = 4.8
@@ -253,5 +253,3 @@ public enum KeyboardLayoutMetrics {
 }
 
 // 简化版构建触发
-
-// ios-simple2
