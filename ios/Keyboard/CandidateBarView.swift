@@ -413,7 +413,8 @@ final class CandidateBarView: UIView, UICollectionViewDataSource, UICollectionVi
 
         buttonsStack.axis = .horizontal
         buttonsStack.alignment = .fill
-        buttonsStack.distribution = .fillEqually
+        buttonsStack.distribution = .fill
+        buttonsStack.spacing = 6
         buttonsStack.translatesAutoresizingMaskIntoConstraints = false
         idleBarView.addSubview(buttonsStack)
 
@@ -425,8 +426,12 @@ final class CandidateBarView: UIView, UICollectionViewDataSource, UICollectionVi
         for (btn, label, action) in toolPairs {
             btn.accessibilityLabel = label
             btn.addTarget(self, action: action, for: .touchUpInside)
+            btn.widthAnchor.constraint(equalToConstant: 44).isActive = true
             buttonsStack.addArrangedSubview(btn)
         }
+        let toolbarSpacer = UIView()
+        toolbarSpacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        buttonsStack.insertArrangedSubview(toolbarSpacer, at: 0)
 
         // 对齐安卓 KawaiiBarComponent.kt:394-452：撤销按钮长按弹出 撤销 / 重做 横向气泡菜单
         let undoLongPress = UILongPressGestureRecognizer(target: self, action: #selector(handleUndoLongPress(_:)))
@@ -471,12 +476,12 @@ final class CandidateBarView: UIView, UICollectionViewDataSource, UICollectionVi
             menuButton.leadingAnchor.constraint(equalTo: idleBarView.leadingAnchor, constant: 4),
             menuButton.topAnchor.constraint(equalTo: idleBarView.topAnchor),
             menuButton.bottomAnchor.constraint(equalTo: idleBarView.bottomAnchor),
-            menuButton.widthAnchor.constraint(equalToConstant: 38),
+            menuButton.widthAnchor.constraint(equalToConstant: 44),
 
             dismissButton.trailingAnchor.constraint(equalTo: idleBarView.trailingAnchor, constant: -4),
             dismissButton.topAnchor.constraint(equalTo: idleBarView.topAnchor),
             dismissButton.bottomAnchor.constraint(equalTo: idleBarView.bottomAnchor),
-            dismissButton.widthAnchor.constraint(equalToConstant: 38),
+            dismissButton.widthAnchor.constraint(equalToConstant: 44),
 
             buttonsStack.leadingAnchor.constraint(equalTo: menuButton.trailingAnchor, constant: 4),
             buttonsStack.trailingAnchor.constraint(equalTo: dismissButton.leadingAnchor, constant: -4),
@@ -1007,7 +1012,7 @@ final class CandidateBarView: UIView, UICollectionViewDataSource, UICollectionVi
 
     private func updateMenuIcon() {
         let icon: MaterialIcon = isAnyOverlayPanelOpen ? .close : .gridView
-        menuButton.configure(icon: icon, iconSize: 20, theme: currentTheme)
+        menuButton.configure(icon: icon, iconSize: 21, theme: currentTheme)
         menuButton.accessibilityLabel = isAnyOverlayPanelOpen ? "关闭面板" : "打开功能面板"
     }
 
@@ -1038,15 +1043,15 @@ final class CandidateBarView: UIView, UICollectionViewDataSource, UICollectionVi
     private func applyTheme() {
         let theme = KeyStyle.theme(isDark)
         currentTheme = theme
-        expandButton.configure(icon: .expandMore, iconSize: 22, theme: theme)
+        expandButton.configure(icon: .expandMore, iconSize: 21, theme: theme)
         updateMenuIcon()
-        dismissButton.configure(icon: .arrowDropDown, iconSize: 22, theme: theme)
+        dismissButton.configure(icon: .arrowDropDown, iconSize: 21, theme: theme)
         translateButton.configure(icon: .translate, iconSize: 19, theme: theme)
         updateTranslateActiveAppearance()
         undoButton.configure(icon: .undo, iconSize: 19, theme: theme)
         clipboardButton.configure(icon: .contentPaste, iconSize: 19, theme: theme)
-        emojiButton.configure(icon: .sentimentSatisfied, iconSize: 19, theme: theme)
-        settingsButton.configure(icon: .settings, iconSize: 19, theme: theme)
+        emojiButton.configure(icon: .sentimentSatisfied, iconSize: 21, theme: theme)
+        settingsButton.configure(icon: .settings, iconSize: 21, theme: theme)
         passwordCollapseButton.configure(icon: .close, iconSize: 17, theme: theme)
         pickerBackButton.configure(icon: .arrowBack, iconSize: 19, theme: theme)
         titleBackButton.configure(icon: .arrowBack, iconSize: 19, theme: theme)
@@ -1346,7 +1351,7 @@ private final class ToolCircleButton: UIControl {
     }
 
     func configure(icon: MaterialIcon, iconSize: CGFloat, theme: IfboardTheme) {
-        iconImageView.image = MaterialIcons.image(icon, size: iconSize, color: theme.keyText, opticallyCentered: true)
+        iconImageView.image = MaterialIcons.image(icon, size: iconSize, color: theme.candidateComment, opticallyCentered: true)
         highlightColor = theme.keyPressHighlight
         highlightCircle.backgroundColor = highlightColor
     }
@@ -1441,7 +1446,7 @@ private final class EnglishSuggestionSlotButton: UIControl {
         super.init(frame: .zero)
         backgroundColor = .clear
 
-        backdropView.layer.cornerRadius = 6
+        backdropView.layer.cornerRadius = 10
         backdropView.isUserInteractionEnabled = false
         backdropView.translatesAutoresizingMaskIntoConstraints = false
         addSubview(backdropView)
@@ -1635,7 +1640,7 @@ private final class CandidateBarCell: UICollectionViewCell {
             commentLabel.isHidden = true
         }
 
-        dividerView.backgroundColor = theme.divider.withAlphaComponent(theme.isDark ? 0.65 : 0.85)
+        dividerView.backgroundColor = theme.divider.withAlphaComponent(theme.isDark ? 0.45 : 0.55)
         dividerView.isHidden = !showDivider
     }
 
