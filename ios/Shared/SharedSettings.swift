@@ -1591,6 +1591,10 @@ private enum PolishSettingsKey {
     static let punctuationPosition = "ifboard.theme.punctuation_position"
     static let keyCornerRadiusOverride = "ifboard.theme.key_corner_radius"
     static let keyboardHeightScalePercent = "ifboard.kb.height_scale_percent_simple"
+    static let kbInsetTop = "ifboard.kb.inset_top"
+    static let kbInsetBottom = "ifboard.kb.inset_bottom"
+    static let kbInsetLeft = "ifboard.kb.inset_left"
+    static let kbInsetRight = "ifboard.kb.inset_right"
     static let hideUnsupportedEmojis = "ifboard.emoji.hide_unsupported"
     static let expandedCandidateGridSpanPortrait = "ifboard.kb.expanded_grid_span_portrait"
     static let expandedCandidateGridSpanLandscape = "ifboard.kb.expanded_grid_span_landscape"
@@ -1649,6 +1653,10 @@ private final class PolishHotCacheBox {
         var punctuationPosition: PunctuationPosition = .topRight
         var keyCornerRadiusOverride: Int = 0
         var keyboardHeightScalePercent: Int = 125
+        var kbInsetTop: Int = 0
+        var kbInsetBottom: Int = 0
+        var kbInsetLeft: Int = 0
+        var kbInsetRight: Int = 0
         var hideUnsupportedEmojis: Bool = true
         var expandedCandidateGridSpanPortrait: Int = 6
         var expandedCandidateGridSpanLandscape: Int = 8
@@ -1714,6 +1722,10 @@ extension SharedSettings {
         if d.object(forKey: PolishSettingsKey.keyboardHeightScalePercent) != nil {
             next.keyboardHeightScalePercent = min(140, max(85, d.integer(forKey: PolishSettingsKey.keyboardHeightScalePercent)))
         }
+        if d.object(forKey: PolishSettingsKey.kbInsetTop) != nil { next.kbInsetTop = min(40, max(0, d.integer(forKey: PolishSettingsKey.kbInsetTop))) }
+        if d.object(forKey: PolishSettingsKey.kbInsetBottom) != nil { next.kbInsetBottom = min(40, max(0, d.integer(forKey: PolishSettingsKey.kbInsetBottom))) }
+        if d.object(forKey: PolishSettingsKey.kbInsetLeft) != nil { next.kbInsetLeft = min(60, max(0, d.integer(forKey: PolishSettingsKey.kbInsetLeft))) }
+        if d.object(forKey: PolishSettingsKey.kbInsetRight) != nil { next.kbInsetRight = min(60, max(0, d.integer(forKey: PolishSettingsKey.kbInsetRight))) }
         next.hideUnsupportedEmojis = (d.object(forKey: PolishSettingsKey.hideUnsupportedEmojis) != nil)
             ? d.bool(forKey: PolishSettingsKey.hideUnsupportedEmojis) : true
         if d.object(forKey: PolishSettingsKey.expandedCandidateGridSpanPortrait) != nil {
@@ -2057,6 +2069,23 @@ extension SharedSettings {
     }
 
     /// 隐藏当前系统不支持单字形渲染的 Emoji（默认开）
+    var kbInsetTop: Int {
+        get { ensurePolishCacheLoaded(); let box = PolishHotCacheBox.shared; box.lock.lock(); let v = box.values.kbInsetTop; box.lock.unlock(); return v }
+        set { let c = min(40, max(0, newValue)); ensurePolishCacheLoaded(); let box = PolishHotCacheBox.shared; box.lock.lock(); box.values.kbInsetTop = c; box.lock.unlock(); defaults.set(c, forKey: PolishSettingsKey.kbInsetTop) }
+    }
+    var kbInsetBottom: Int {
+        get { ensurePolishCacheLoaded(); let box = PolishHotCacheBox.shared; box.lock.lock(); let v = box.values.kbInsetBottom; box.lock.unlock(); return v }
+        set { let c = min(40, max(0, newValue)); ensurePolishCacheLoaded(); let box = PolishHotCacheBox.shared; box.lock.lock(); box.values.kbInsetBottom = c; box.lock.unlock(); defaults.set(c, forKey: PolishSettingsKey.kbInsetBottom) }
+    }
+    var kbInsetLeft: Int {
+        get { ensurePolishCacheLoaded(); let box = PolishHotCacheBox.shared; box.lock.lock(); let v = box.values.kbInsetLeft; box.lock.unlock(); return v }
+        set { let c = min(60, max(0, newValue)); ensurePolishCacheLoaded(); let box = PolishHotCacheBox.shared; box.lock.lock(); box.values.kbInsetLeft = c; box.lock.unlock(); defaults.set(c, forKey: PolishSettingsKey.kbInsetLeft) }
+    }
+    var kbInsetRight: Int {
+        get { ensurePolishCacheLoaded(); let box = PolishHotCacheBox.shared; box.lock.lock(); let v = box.values.kbInsetRight; box.lock.unlock(); return v }
+        set { let c = min(60, max(0, newValue)); ensurePolishCacheLoaded(); let box = PolishHotCacheBox.shared; box.lock.lock(); box.values.kbInsetRight = c; box.lock.unlock(); defaults.set(c, forKey: PolishSettingsKey.kbInsetRight) }
+    }
+
     var hideUnsupportedEmojis: Bool {
         get {
             ensurePolishCacheLoaded()

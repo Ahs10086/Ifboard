@@ -490,7 +490,30 @@ struct ContentView: View {
                     .font(.caption)
                     .foregroundStyle(Color.secondary)
             }
+            insetSlider("上边距", value: $store.kbInsetTop, range: 0...40)
+            insetSlider("下边距", value: $store.kbInsetBottom, range: 0...40)
+            insetSlider("左边距", value: $store.kbInsetLeft, range: 0...60)
+            insetSlider("右边距", value: $store.kbInsetRight, range: 0...60)
+            Picker("单手模式", selection: $store.oneHandedMode) {
+                Text("关").tag(OneHandedMode.off)
+                Text("靠左").tag(OneHandedMode.left)
+                Text("靠右").tag(OneHandedMode.right)
+            }
+            .pickerStyle(.segmented)
             Toggle("滑行输入", isOn: $store.glideTyping)
+                .tint(AppTheme.brand)
+        }
+    }
+
+    private func insetSlider(_ title: String, value: Binding<Double>, range: ClosedRange<Double>) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(title)
+                Spacer()
+                Text("\(Int(value.wrappedValue.rounded()))")
+                    .foregroundStyle(Color.secondary)
+            }
+            Slider(value: value, in: range, step: 2)
                 .tint(AppTheme.brand)
         }
     }

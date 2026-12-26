@@ -43,7 +43,7 @@ final class SettingsStore: ObservableObject {
     @Published var keySwipeEnabled: Bool { didSet { settings.keySwipeEnabled = keySwipeEnabled } }
     @Published var keySwipeRestSilent: Bool { didSet { settings.keySwipeRestSilent = keySwipeRestSilent } }
     @Published var keySwipeBindings: [Character: KeySwipeBinding] { didSet { settings.keySwipeBindings = keySwipeBindings } }
-    @Published var oneHandedMode: OneHandedMode { didSet { settings.oneHandedMode = oneHandedMode } }
+    @Published var oneHandedMode: OneHandedMode { didSet { settings.oneHandedMode = oneHandedMode; SettingsBridge.shared.syncInBackground() } }
     @Published var touchModelSnapshot: TypoCorrector.TouchModelSnapshot
 
     @Published var hapticOnKeyPress: Bool { didSet { settings.hapticOnKeyPress = hapticOnKeyPress } }
@@ -143,7 +143,11 @@ final class SettingsStore: ObservableObject {
     @Published var keyRippleEffect: Bool { didSet { settings.keyRippleEffect = keyRippleEffect } }
     @Published var expandedCandidateGridSpanPortrait: Int { didSet { settings.expandedCandidateGridSpanPortrait = expandedCandidateGridSpanPortrait } }
     @Published var expandedCandidateGridSpanLandscape: Int { didSet { settings.expandedCandidateGridSpanLandscape = expandedCandidateGridSpanLandscape } }
-    @Published var keyboardHeightScalePercent: Double { didSet { settings.keyboardHeightScalePercent = Int(keyboardHeightScalePercent.rounded()) } }
+    @Published var keyboardHeightScalePercent: Double { didSet { settings.keyboardHeightScalePercent = Int(keyboardHeightScalePercent.rounded()); SettingsBridge.shared.syncInBackground() } }
+    @Published var kbInsetTop: Double { didSet { settings.kbInsetTop = Int(kbInsetTop.rounded()); SettingsBridge.shared.syncInBackground() } }
+    @Published var kbInsetBottom: Double { didSet { settings.kbInsetBottom = Int(kbInsetBottom.rounded()); SettingsBridge.shared.syncInBackground() } }
+    @Published var kbInsetLeft: Double { didSet { settings.kbInsetLeft = Int(kbInsetLeft.rounded()); SettingsBridge.shared.syncInBackground() } }
+    @Published var kbInsetRight: Double { didSet { settings.kbInsetRight = Int(kbInsetRight.rounded()); SettingsBridge.shared.syncInBackground() } }
     @Published var perfLoggingEnabled: Bool { didSet { settings.perfLoggingEnabled = perfLoggingEnabled } }
     @Published var appGroupAvailable: Bool
 
@@ -282,6 +286,14 @@ final class SettingsStore: ObservableObject {
         expandedCandidateGridSpanPortrait = settings.expandedCandidateGridSpanPortrait
         expandedCandidateGridSpanLandscape = settings.expandedCandidateGridSpanLandscape
         keyboardHeightScalePercent = Double(settings.keyboardHeightScalePercent)
+        kbInsetTop = Double(settings.kbInsetTop)
+        kbInsetBottom = Double(settings.kbInsetBottom)
+        kbInsetLeft = Double(settings.kbInsetLeft)
+        kbInsetRight = Double(settings.kbInsetRight)
+        kbInsetTop = Double(settings.kbInsetTop)
+        kbInsetBottom = Double(settings.kbInsetBottom)
+        kbInsetLeft = Double(settings.kbInsetLeft)
+        kbInsetRight = Double(settings.kbInsetRight)
         perfLoggingEnabled = settings.perfLoggingEnabled
         appGroupAvailable = settings.isAppGroupAvailable
     }

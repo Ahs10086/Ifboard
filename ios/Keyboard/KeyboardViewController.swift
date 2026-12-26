@@ -118,6 +118,11 @@ final class KeyboardViewController: UIInputViewController,
     private var contentLeftConstraints: [NSLayoutConstraint] = []
     private var contentRightConstraints: [NSLayoutConstraint] = []
     private var appliedOneHandedMode: OneHandedMode?
+    private var appliedInsets: [Int] = []
+    private var contentTopConstraint: NSLayoutConstraint?
+    private var contentBottomConstraint: NSLayoutConstraint?
+    private var contentLeadingConstraint: NSLayoutConstraint?
+    private var contentTrailingConstraint: NSLayoutConstraint?
     private var lastShiftTap = Date.distantPast
     private var shiftStateBeforeLastTap: ShiftState = .off
     private lazy var haptic = UIImpactFeedbackGenerator(style: .light)
@@ -276,21 +281,18 @@ final class KeyboardViewController: UIInputViewController,
         translateHeightConstraint = translateH
         let contentTop = translatePanel.topAnchor.constraint(equalTo: view.topAnchor)
 
-        contentFullConstraints = [
-            contentContainer.leadingAnchor.constraint(equalTo: backdropHost.leadingAnchor),
-            contentContainer.trailingAnchor.constraint(equalTo: backdropHost.trailingAnchor),
-        ]
+        let lead = contentContainer.leadingAnchor.constraint(equalTo: backdropHost.leadingAnchor)
+        let trail = contentContainer.trailingAnchor.constraint(equalTo: backdropHost.trailingAnchor)
+        contentLeadingConstraint = lead
+        contentTrailingConstraint = trail
+        contentFullConstraints = [lead, trail]
         contentLeftConstraints = [
-            contentContainer.leadingAnchor.constraint(equalTo: backdropHost.leadingAnchor),
+            lead,
             contentContainer.widthAnchor.constraint(equalTo: backdropHost.widthAnchor, multiplier: OneHandedSideRailView.keyboardWidthRatio),
-            oneHandedSideRail.leadingAnchor.constraint(equalTo: contentContainer.trailingAnchor),
-            oneHandedSideRail.trailingAnchor.constraint(equalTo: backdropHost.trailingAnchor),
         ]
         contentRightConstraints = [
-            contentContainer.trailingAnchor.constraint(equalTo: backdropHost.trailingAnchor),
+            trail,
             contentContainer.widthAnchor.constraint(equalTo: backdropHost.widthAnchor, multiplier: OneHandedSideRailView.keyboardWidthRatio),
-            oneHandedSideRail.leadingAnchor.constraint(equalTo: backdropHost.leadingAnchor),
-            oneHandedSideRail.trailingAnchor.constraint(equalTo: contentContainer.leadingAnchor),
         ]
 
         NSLayoutConstraint.activate([
@@ -304,8 +306,8 @@ final class KeyboardViewController: UIInputViewController,
             backdropHost.topAnchor.constraint(equalTo: translatePanel.bottomAnchor),
             backdropHost.bottomAnchor.constraint(equalTo: view.bottomAnchor),
 
-            contentContainer.topAnchor.constraint(equalTo: backdropHost.topAnchor),
-            contentContainer.bottomAnchor.constraint(equalTo: backdropHost.bottomAnchor),
+            contentTopConstraintStored(),
+            contentBottomConstraintStored(),
 
             oneHandedSideRail.topAnchor.constraint(equalTo: backdropHost.topAnchor),
             oneHandedSideRail.bottomAnchor.constraint(equalTo: backdropHost.bottomAnchor),
@@ -350,7 +352,7 @@ final class KeyboardViewController: UIInputViewController,
         )
         lastAppliedMetrics = initialMetrics
         keyboard.layoutMetrics = initialMetrics
-        let h = view.heightAnchor.constraint(equalToConstant: initialMetrics.totalHeight)
+        let h = view.heightAnchor.constraint(equalToConstant: initialMetrics.totalHeight + CGFloat(SharedSettings.shared.kbInsetTop + SharedSettings.shared.kbInsetBottom))
         h.priority = UILayoutPriority(999)
         h.isActive = true
         heightConstraint = h
@@ -806,16 +808,39 @@ final class KeyboardViewController: UIInputViewController,
             tc.constant = panelH
         }
         // 只有横竖屏或用户改了键盘高度缩放时总高才会变（这两种情况系统本来就会重排）
-        if let hc = heightConstraint, abs(hc.constant - metrics.totalHeight) > 0.5 {
-            hc.constant = metrics.totalHeight
+        let totalH = metrics.totalHeight + CGFloat(s.kbInsetTop + s.kbInsetBottom)
+        if let hc = heightConstraint, abs(hc.constant - totalH) > 0.5 {
+            hc.constant = totalH
         }
     }
 
+    private func contentTopConstraintStored() -> NSLayoutConstraint {
+        let c = contentContainer.topAnchor.constraint(equalTo: backdropHost.topAnchor)
+        contentTopConstraint = c
+        return c
+    }
+
+    private func contentBottomConstraintStored() -> NSLayoutConstraint {
+        let c = contentContainer.bottomAnchor.constraint(equalTo: backdropHost.bottomAnchor)
+        contentBottomConstraint = c
+        return c
+    }
+
     private func applyOneHandedLayout(_ mode: OneHandedMode, animated: Bool) {
-        // 简化版：单手侧栏（换边/恢复）已移除，始终全宽
-        let mode: OneHandedMode = .off
-        guard appliedOneHandedMode != mode else { return }
+        // 简化版 v2：单手只缩窄靠边，不显示换边/恢复侧栏；上下左右边距同时生效
+        let s = SharedSettings.shared
+        let insets = [s.kbInsetTop, s.kbInsetBottom, s.kbInsetLeft, s.kbInsetRight]
+        oneHandedSideRail.isHidden = true
+        contentTopConstraint?.constant = CGFloat(insets[0])
+        contentBottomConstraint?.constant = -CGFloat(insets[1])
+        contentLeadingConstraint?.constant = CGFloat(insets[2])
+        contentTrailingConstraint?.constant = -CGFloat(insets[3])
+        guard appliedOneHandedMode != mode || appliedInsets != insets else {
+            backdropHost.layoutIfNeeded()
+            return
+        }
         appliedOneHandedMode = mode
+        appliedInsets = insets
         keyboard.cancelAllInteractions()
 
         NSLayoutConstraint.deactivate(contentFullConstraints)
@@ -824,15 +849,10 @@ final class KeyboardViewController: UIInputViewController,
 
         switch mode {
         case .off:
-            oneHandedSideRail.isHidden = true
             NSLayoutConstraint.activate(contentFullConstraints)
         case .left:
-            oneHandedSideRail.isHidden = false
-            oneHandedSideRail.isKeyboardRightAligned = false
             NSLayoutConstraint.activate(contentLeftConstraints)
         case .right:
-            oneHandedSideRail.isHidden = false
-            oneHandedSideRail.isKeyboardRightAligned = true
             NSLayoutConstraint.activate(contentRightConstraints)
         }
 
