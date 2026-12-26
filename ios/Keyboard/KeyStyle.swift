@@ -47,8 +47,8 @@ struct IfboardTheme {
         // 按键底部没有阴影；回车键在搜索 / 前往 / 发送等输入框是系统蓝（见 KeyboardView.nativeActionReturnColor）
         altKeyBackground: color(0xFFDCE1EA),
         altKeyText: color(0xFF2B3038),
-        accentKeyBackground: color(0xFFDCE1EA),
-        accentKeyText: color(0xFF2B3038),
+        accentKeyBackground: color(0xFF2F6BFF),
+        accentKeyText: color(0xFFFFFFFF),
         keyPressHighlight: color(0x1F000000),       // 黑 @ 12%
         keyShadow: color(0x140F172A),
         popupBackground: color(0xFFFFFFFF),
@@ -72,8 +72,8 @@ struct IfboardTheme {
         candidateComment: color(0xFFA8ADB8),
         altKeyBackground: color(0xFF23252B),
         altKeyText: color(0xFFE8EAF0),
-        accentKeyBackground: color(0xFF23252B),
-        accentKeyText: color(0xFFE8EAF0),
+        accentKeyBackground: color(0xFF2F6BFF),
+        accentKeyText: color(0xFFFFFFFF),
         keyPressHighlight: color(0x33FFFFFF),       // 白 @ 20%
         keyShadow: .clear,
         popupBackground: color(0xFF2D3038),

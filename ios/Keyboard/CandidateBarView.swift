@@ -1354,6 +1354,7 @@ private final class ToolCircleButton: UIControl {
         iconImageView.image = MaterialIcons.image(icon, size: iconSize, color: theme.candidateComment, opticallyCentered: true)
         highlightColor = theme.keyPressHighlight
         highlightCircle.backgroundColor = highlightColor
+        setPersistentCircle(theme.altKeyBackground)
     }
 }
 
