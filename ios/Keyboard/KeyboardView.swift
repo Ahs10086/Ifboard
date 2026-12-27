@@ -1394,7 +1394,11 @@ final class KeyboardView: UIView {
             MaterialIcons.draw(.language, centeredIn: r, size: min(24, r.height * 0.66), color: fg)
 
         case .emojiPanel:
-            MaterialIcons.draw(.sentimentSatisfied, centeredIn: r, size: min(26, r.height * 0.62), color: fg)
+            // 苹果原生表情键：SF Symbol 线性笑脸
+            let cfg = UIImage.SymbolConfiguration(pointSize: min(24, r.height * 0.58), weight: .regular)
+            if let img = UIImage(systemName: "face.smiling", withConfiguration: cfg)?.withTintColor(fg, renderingMode: .alwaysOriginal) {
+                img.draw(in: CGRect(x: r.midX - img.size.width / 2, y: r.midY - img.size.height / 2, width: img.size.width, height: img.size.height))
+            }
         }
     }
 
