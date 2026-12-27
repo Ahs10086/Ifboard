@@ -1731,7 +1731,7 @@ extension SharedSettings {
         }
         if d.object(forKey: PolishSettingsKey.kbInsetTop) != nil { next.kbInsetTop = min(60, max(-60, d.integer(forKey: PolishSettingsKey.kbInsetTop))) }
         if d.object(forKey: PolishSettingsKey.kbInsetBottom) != nil { next.kbInsetBottom = min(60, max(-80, d.integer(forKey: PolishSettingsKey.kbInsetBottom))) }
-        if d.object(forKey: PolishSettingsKey.kbInsetLeft) != nil { next.kbInsetLeft = min(120, max(-20, d.integer(forKey: PolishSettingsKey.kbInsetLeft))) }
+        if d.object(forKey: PolishSettingsKey.kbInsetLeft) != nil { next.kbInsetLeft = min(150, max(-20, d.integer(forKey: PolishSettingsKey.kbInsetLeft))) }
         if d.object(forKey: PolishSettingsKey.kbInsetRight) != nil { next.kbInsetRight = min(120, max(-20, d.integer(forKey: PolishSettingsKey.kbInsetRight))) }
         next.hideUnsupportedEmojis = (d.object(forKey: PolishSettingsKey.hideUnsupportedEmojis) != nil)
             ? d.bool(forKey: PolishSettingsKey.hideUnsupportedEmojis) : true
@@ -2054,7 +2054,7 @@ extension SharedSettings {
         }
     }
 
-    /// 键盘高度缩放百分比（60 ~ 160，默认 95）
+    /// 键盘高度缩放百分比（60 ~ 160，默认 100）
     var keyboardHeightScalePercent: Int {
         get {
             ensurePolishCacheLoaded()
@@ -2086,7 +2086,7 @@ extension SharedSettings {
     }
     var kbInsetLeft: Int {
         get { ensurePolishCacheLoaded(); let box = PolishHotCacheBox.shared; box.lock.lock(); let v = box.values.kbInsetLeft; box.lock.unlock(); return v }
-        set { let c = min(120, max(-20, newValue)); ensurePolishCacheLoaded(); let box = PolishHotCacheBox.shared; box.lock.lock(); box.values.kbInsetLeft = c; box.lock.unlock(); defaults.set(c, forKey: PolishSettingsKey.kbInsetLeft) }
+        set { let c = min(150, max(-20, newValue)); ensurePolishCacheLoaded(); let box = PolishHotCacheBox.shared; box.lock.lock(); box.values.kbInsetLeft = c; box.lock.unlock(); defaults.set(c, forKey: PolishSettingsKey.kbInsetLeft) }
     }
     var kbInsetRight: Int {
         get { ensurePolishCacheLoaded(); let box = PolishHotCacheBox.shared; box.lock.lock(); let v = box.values.kbInsetRight; box.lock.unlock(); return v }

@@ -94,7 +94,7 @@ final class CandidateBarView: UIView, UICollectionViewDataSource, UICollectionVi
     /// 空闲工具栏态（栏高 44pt）内容中线：略高于正中，与下方按键拉开间距（候选词/工具栏图标同步上移）
     static let idleVisualCenterY: CGFloat = 24
     /// 当前内容中线（随打字/空闲动态切换）
-    private(set) var contentCenterY: CGFloat = visualCenterY
+    private(set) var contentCenterY: CGFloat = idleVisualCenterY
     private var clipCenterYConstraint: NSLayoutConstraint?
     private var statusCenterYConstraint: NSLayoutConstraint?
     private var titleCenterYConstraint: NSLayoutConstraint?
@@ -1304,14 +1304,14 @@ private final class PickerTabButton: UIControl {
         indicator.translatesAutoresizingMaskIntoConstraints = false
         addSubview(indicator)
 
-        let iconCY = iconView.centerYAnchor.constraint(equalTo: topAnchor, constant: CandidateBarView.visualCenterY)
+        let iconCY = iconView.centerYAnchor.constraint(equalTo: topAnchor, constant: CandidateBarView.idleVisualCenterY)
         iconCenterY = iconCY
         let labelCY = label.centerYAnchor.constraint(
             equalTo: topAnchor,
-            constant: CandidateBarView.visualCenterY + CandidateTextOpticalMetrics.labelCenterYOffset(for: GboardFont.font(ofSize: 12, weight: .semibold), isCJK: true)
+            constant: CandidateBarView.idleVisualCenterY + CandidateTextOpticalMetrics.labelCenterYOffset(for: GboardFont.font(ofSize: 12, weight: .semibold), isCJK: true)
         )
         labelCenterY = labelCY
-        let indTop = indicator.topAnchor.constraint(equalTo: topAnchor, constant: CandidateBarView.visualCenterY + 11)
+        let indTop = indicator.topAnchor.constraint(equalTo: topAnchor, constant: CandidateBarView.idleVisualCenterY + 11)
         indicatorTop = indTop
         NSLayoutConstraint.activate([
             iconView.centerXAnchor.constraint(equalTo: centerXAnchor),
@@ -1349,7 +1349,7 @@ private final class PickerTabButton: UIControl {
 /// 触摸热区覆盖完整 40pt 栏高，图标与底圆按 `CandidateBarView.visualCenterY` 视觉居中（不超出顶缘裁切）。
 private final class ToolCircleButton: UIControl {
     let iconImageView = UIImageView()
-    var contentCenterY: CGFloat = CandidateBarView.visualCenterY
+    var contentCenterY: CGFloat = CandidateBarView.idleVisualCenterY
     private let persistentCircle = UIView()
     private let highlightCircle = UIView()
     private var highlightColor: UIColor = .clear
@@ -1610,7 +1610,7 @@ private final class GlidePreviewWordButton: UIControl {
     private let wordLabel = UILabel()
     private let highlightColor: UIColor
 
-    init(word: String, font: UIFont, color: UIColor, highlightColor: UIColor, centerY: CGFloat = CandidateBarView.visualCenterY) {
+    init(word: String, font: UIFont, color: UIColor, highlightColor: UIColor, centerY: CGFloat = CandidateBarView.idleVisualCenterY) {
         self.highlightColor = highlightColor
         super.init(frame: .zero)
         backgroundColor = .clear
