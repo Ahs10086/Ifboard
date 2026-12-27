@@ -1485,7 +1485,7 @@ final class KeyboardView: UIView {
     }
 
     private func keyIndex(at p: CGPoint, strict: Bool = false) -> Int? {
-        guard p.y > KeyStyle.candidateBarHeight else { return nil }
+        guard p.y > layoutMetrics.candidateBarHeight else { return nil }
         // iPad 分体模式下，点按中间空白区绝不误触任何按键（不做最近邻回退）
         if !splitGapRect.isEmpty && splitGapRect.contains(p) {
             return nil

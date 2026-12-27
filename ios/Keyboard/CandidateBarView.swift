@@ -89,7 +89,39 @@ final class CandidateBarView: UIView, UICollectionViewDataSource, UICollectionVi
     /// 系统通常在键盘视图上方另画约 16pt 玻璃「顶冠」（键盘看不到它）：有顶冠时「顶冠 + 栏 + 留白」共 58pt，
     /// 视觉正中在栏内约 13pt；没有顶冠时正中在约 21pt。取 17pt：两种状态各偏约 4pt，
     /// 没顶冠时图标（约 22pt）顶端仍离玻璃边缘约 6pt（圆角处也不会被切），任何情况下都完整可见。
+    /// 打字 composing 态（栏高 88pt）内容中线：避开系统玻璃顶冠
     static let visualCenterY: CGFloat = 62
+    /// 空闲工具栏态（栏高 44pt）内容中线：略低于正中，图标不被顶冠糊住
+    static let idleVisualCenterY: CGFloat = 30
+    /// 当前内容中线（随打字/空闲动态切换）
+    private(set) var contentCenterY: CGFloat = visualCenterY
+    private var clipCenterYConstraint: NSLayoutConstraint?
+    private var statusCenterYConstraint: NSLayoutConstraint?
+    private var titleCenterYConstraint: NSLayoutConstraint?
+
+    /// 动态栏高配套：打字态内容下移到 62，空闲态回到 30。栏高本身由控制器约束控制。
+    func setTallMode(_ tall: Bool) {
+        let cy = tall ? Self.visualCenterY : Self.idleVisualCenterY
+        guard abs(cy - contentCenterY) > 0.5 else { return }
+        contentCenterY = cy
+        func walk(_ v: UIView) {
+            if let b = v as? ToolCircleButton {
+                b.contentCenterY = cy
+                b.setNeedsLayout()
+            }
+            v.subviews.forEach(walk)
+        }
+        walk(self)
+        clipCenterYConstraint?.constant = cy
+        statusCenterYConstraint?.constant = cy + CandidateTextOpticalMetrics.labelCenterYOffset(for: GboardFont.font(ofSize: 13), isCJK: true)
+        titleCenterYConstraint?.constant = cy + CandidateTextOpticalMetrics.labelCenterYOffset(for: GboardFont.font(ofSize: 15, weight: .semibold), isCJK: true)
+        pickerTabButtons.forEach { $0.setCenterY(cy) }
+        englishSuggestionButtons.forEach { $0.setCenterY(cy) }
+        if !glidePreviewWords.isEmpty {
+            rebuildGlidePreviewRow(interactive: glideAlternateHandler != nil)
+        }
+        setNeedsLayout()
+    }
 
     weak var delegate: CandidateBarViewDelegate?
 
@@ -247,7 +279,7 @@ final class CandidateBarView: UIView, UICollectionViewDataSource, UICollectionVi
         collectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
 
         super.init(frame: frame)
-        // 不透明背景：避免系统玻璃顶冠把候选字糊住
+        // 不透明背景跟键盘底色一致（深色不用纯黑，避免一大块黑框）
         backgroundColor = KeyStyle.theme(false).background
         isOpaque = true
 
@@ -259,6 +291,7 @@ final class CandidateBarView: UIView, UICollectionViewDataSource, UICollectionVi
         setupTitleBar()
         setupGlidePreviewBar()
         applyTheme()
+        setTallMode(false)
         updateVisibility(animated: false)
     }
 
@@ -459,7 +492,16 @@ final class CandidateBarView: UIView, UICollectionViewDataSource, UICollectionVi
         statusLabel.isHidden = true
         idleBarView.addSubview(statusLabel)
 
+        let clipCY = clipSuggestionButton.centerYAnchor.constraint(equalTo: idleBarView.topAnchor, constant: contentCenterY)
+        clipCenterYConstraint = clipCY
+        let statusCY = statusLabel.centerYAnchor.constraint(
+            equalTo: idleBarView.topAnchor,
+            constant: contentCenterY + CandidateTextOpticalMetrics.labelCenterYOffset(for: GboardFont.font(ofSize: 13), isCJK: true)
+        )
+        statusCenterYConstraint = statusCY
         NSLayoutConstraint.activate([
+            clipCY,
+            statusCY,
             idleBarView.leadingAnchor.constraint(equalTo: leadingAnchor),
             idleBarView.trailingAnchor.constraint(equalTo: trailingAnchor),
             idleBarView.topAnchor.constraint(equalTo: topAnchor),
@@ -481,7 +523,6 @@ final class CandidateBarView: UIView, UICollectionViewDataSource, UICollectionVi
             buttonsStack.bottomAnchor.constraint(equalTo: idleBarView.bottomAnchor),
 
             clipSuggestionButton.centerXAnchor.constraint(equalTo: idleBarView.centerXAnchor),
-            clipSuggestionButton.centerYAnchor.constraint(equalTo: idleBarView.topAnchor, constant: CandidateBarView.visualCenterY),
             clipSuggestionButton.heightAnchor.constraint(equalToConstant: 22),
             clipSuggestionButton.leadingAnchor.constraint(greaterThanOrEqualTo: menuButton.trailingAnchor, constant: 8),
             clipSuggestionButton.trailingAnchor.constraint(lessThanOrEqualTo: dismissButton.leadingAnchor, constant: -8),
@@ -500,10 +541,6 @@ final class CandidateBarView: UIView, UICollectionViewDataSource, UICollectionVi
 
             statusLabel.leadingAnchor.constraint(equalTo: menuButton.trailingAnchor, constant: 6),
             statusLabel.trailingAnchor.constraint(equalTo: dismissButton.leadingAnchor, constant: -6),
-            statusLabel.centerYAnchor.constraint(
-                equalTo: idleBarView.topAnchor,
-                constant: CandidateBarView.visualCenterY + CandidateTextOpticalMetrics.labelCenterYOffset(for: GboardFont.font(ofSize: 13), isCJK: true)
-            ),
         ])
     }
 
@@ -613,7 +650,13 @@ final class CandidateBarView: UIView, UICollectionViewDataSource, UICollectionVi
         titleClipboardButton.addTarget(self, action: #selector(handleClipboardTap), for: .touchUpInside)
         titleBar.addSubview(titleClipboardButton)
 
+        let titleCY = titleLabel.centerYAnchor.constraint(
+            equalTo: titleBar.topAnchor,
+            constant: contentCenterY + CandidateTextOpticalMetrics.labelCenterYOffset(for: GboardFont.font(ofSize: 15, weight: .semibold), isCJK: true)
+        )
+        titleCenterYConstraint = titleCY
         NSLayoutConstraint.activate([
+            titleCY,
             titleBar.leadingAnchor.constraint(equalTo: leadingAnchor),
             titleBar.trailingAnchor.constraint(equalTo: trailingAnchor),
             titleBar.topAnchor.constraint(equalTo: topAnchor),
@@ -625,10 +668,6 @@ final class CandidateBarView: UIView, UICollectionViewDataSource, UICollectionVi
             titleBackButton.widthAnchor.constraint(equalToConstant: 38),
 
             titleLabel.leadingAnchor.constraint(equalTo: titleBackButton.trailingAnchor, constant: 6),
-            titleLabel.centerYAnchor.constraint(
-                equalTo: titleBar.topAnchor,
-                constant: CandidateBarView.visualCenterY + CandidateTextOpticalMetrics.labelCenterYOffset(for: GboardFont.font(ofSize: 15, weight: .semibold), isCJK: true)
-            ),
 
             titleClipboardButton.trailingAnchor.constraint(equalTo: titleBar.trailingAnchor, constant: -4),
             titleClipboardButton.topAnchor.constraint(equalTo: titleBar.topAnchor),
@@ -712,7 +751,8 @@ final class CandidateBarView: UIView, UICollectionViewDataSource, UICollectionVi
                 word: word,
                 font: font,
                 color: color,
-                highlightColor: currentTheme.keyPressHighlight
+                highlightColor: currentTheme.keyPressHighlight,
+                centerY: contentCenterY
             )
             btn.tag = i
             btn.isUserInteractionEnabled = interactive
@@ -770,6 +810,7 @@ final class CandidateBarView: UIView, UICollectionViewDataSource, UICollectionVi
         pickerTabButtons.removeAll(keepingCapacity: true)
         for (idx, tab) in tabs.enumerated() {
             let btn = PickerTabButton(descriptor: tab)
+            btn.setCenterY(contentCenterY)
             btn.tag = idx
             btn.setActive(idx == activePickerTabIndex, theme: currentTheme)
             btn.addTarget(self, action: #selector(handlePickerTabTap(_:)), for: .touchUpInside)
@@ -1035,7 +1076,8 @@ final class CandidateBarView: UIView, UICollectionViewDataSource, UICollectionVi
     private func applyTheme() {
         let theme = KeyStyle.theme(isDark)
         currentTheme = theme
-        backgroundColor = theme.background
+        // 深色主题 background 是纯黑，与键区玻璃底色差太多显黑框；改用 surfaceContainerHigh 跟键盘底色一致
+        backgroundColor = theme.isDark ? theme.surfaceContainerHigh : theme.background
         isOpaque = true
         expandButton.configure(icon: .expandMore, iconSize: 21, theme: theme)
         updateMenuIcon()
@@ -1214,7 +1256,7 @@ final class CandidateBarView: UIView, UICollectionViewDataSource, UICollectionVi
             rawWidth: rawWidth,
             containerWidth: collectionView.bounds.width
         )
-        return CGSize(width: clamped, height: KeyStyle.candidateBarHeight)
+        return CGSize(width: clamped, height: max(1, collectionView.bounds.height))
     }
 }
 
@@ -1224,6 +1266,15 @@ private final class PickerTabButton: UIControl {
     private let iconView = UIImageView()
     private let label = UILabel()
     private let indicator = UIView()
+    private var iconCenterY: NSLayoutConstraint?
+    private var labelCenterY: NSLayoutConstraint?
+    private var indicatorTop: NSLayoutConstraint?
+
+    func setCenterY(_ cy: CGFloat) {
+        iconCenterY?.constant = cy
+        labelCenterY?.constant = cy + CandidateTextOpticalMetrics.labelCenterYOffset(for: GboardFont.font(ofSize: 12, weight: .semibold), isCJK: true)
+        indicatorTop?.constant = cy + 11
+    }
 
     init(descriptor: PickerTabDescriptor) {
         self.descriptor = descriptor
@@ -1248,17 +1299,23 @@ private final class PickerTabButton: UIControl {
         indicator.translatesAutoresizingMaskIntoConstraints = false
         addSubview(indicator)
 
+        let iconCY = iconView.centerYAnchor.constraint(equalTo: topAnchor, constant: CandidateBarView.visualCenterY)
+        iconCenterY = iconCY
+        let labelCY = label.centerYAnchor.constraint(
+            equalTo: topAnchor,
+            constant: CandidateBarView.visualCenterY + CandidateTextOpticalMetrics.labelCenterYOffset(for: GboardFont.font(ofSize: 12, weight: .semibold), isCJK: true)
+        )
+        labelCenterY = labelCY
+        let indTop = indicator.topAnchor.constraint(equalTo: topAnchor, constant: CandidateBarView.visualCenterY + 11)
+        indicatorTop = indTop
         NSLayoutConstraint.activate([
             iconView.centerXAnchor.constraint(equalTo: centerXAnchor),
-            iconView.centerYAnchor.constraint(equalTo: topAnchor, constant: CandidateBarView.visualCenterY),
+            iconCY,
             label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 2),
             label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -2),
-            label.centerYAnchor.constraint(
-                equalTo: topAnchor,
-                constant: CandidateBarView.visualCenterY + CandidateTextOpticalMetrics.labelCenterYOffset(for: GboardFont.font(ofSize: 12, weight: .semibold), isCJK: true)
-            ),
+            labelCY,
             indicator.centerXAnchor.constraint(equalTo: centerXAnchor),
-            indicator.topAnchor.constraint(equalTo: topAnchor, constant: CandidateBarView.visualCenterY + 11),
+            indTop,
             indicator.widthAnchor.constraint(equalToConstant: 16),
             indicator.heightAnchor.constraint(equalToConstant: 2),
         ])
@@ -1437,6 +1494,15 @@ private final class EnglishSuggestionSlotButton: UIControl {
     private let supportsDivider: Bool
     private var defaultBackdropColor: UIColor = .clear
     private var highlightColor: UIColor = .clear
+    private var backdropCenterY: NSLayoutConstraint?
+    private var titleCenterY: NSLayoutConstraint?
+    private var dividerCenterY: NSLayoutConstraint?
+
+    func setCenterY(_ cy: CGFloat) {
+        backdropCenterY?.constant = cy
+        titleCenterY?.constant = cy + CandidateTextOpticalMetrics.labelCenterYOffset(for: Self.slotFont, isCJK: false)
+        dividerCenterY?.constant = cy
+    }
 
     init(showTrailingDivider: Bool) {
         self.supportsDivider = showTrailingDivider
@@ -1463,21 +1529,24 @@ private final class EnglishSuggestionSlotButton: UIControl {
         addSubview(dividerView)
 
         let opticalOffset = CandidateTextOpticalMetrics.labelCenterYOffset(for: Self.slotFont, isCJK: false)
+        let backdropCY = backdropView.centerYAnchor.constraint(equalTo: topAnchor, constant: CandidateBarView.visualCenterY)
+        backdropCenterY = backdropCY
+        let titleCY = titleLabel.centerYAnchor.constraint(equalTo: topAnchor, constant: CandidateBarView.visualCenterY + opticalOffset)
+        titleCenterY = titleCY
+        let dividerCY = dividerView.centerYAnchor.constraint(equalTo: topAnchor, constant: CandidateBarView.visualCenterY)
+        dividerCenterY = dividerCY
         NSLayoutConstraint.activate([
             backdropView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 4),
             backdropView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -4),
-            backdropView.centerYAnchor.constraint(equalTo: topAnchor, constant: CandidateBarView.visualCenterY),
+            backdropCY,
             backdropView.heightAnchor.constraint(equalToConstant: 22),
 
             titleLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
             titleLabel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
-            titleLabel.centerYAnchor.constraint(
-                equalTo: topAnchor,
-                constant: CandidateBarView.visualCenterY + opticalOffset
-            ),
+            titleCY,
 
             dividerView.trailingAnchor.constraint(equalTo: trailingAnchor),
-            dividerView.centerYAnchor.constraint(equalTo: topAnchor, constant: CandidateBarView.visualCenterY),
+            dividerCY,
             dividerView.heightAnchor.constraint(equalToConstant: 16),
             dividerView.widthAnchor.constraint(equalToConstant: 1),
         ])
@@ -1524,7 +1593,7 @@ private final class GlidePreviewWordButton: UIControl {
     private let wordLabel = UILabel()
     private let highlightColor: UIColor
 
-    init(word: String, font: UIFont, color: UIColor, highlightColor: UIColor) {
+    init(word: String, font: UIFont, color: UIColor, highlightColor: UIColor, centerY: CGFloat = CandidateBarView.visualCenterY) {
         self.highlightColor = highlightColor
         super.init(frame: .zero)
         backgroundColor = .clear
@@ -1540,7 +1609,7 @@ private final class GlidePreviewWordButton: UIControl {
         NSLayoutConstraint.activate([
             wordLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
             wordLabel.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
-            wordLabel.centerYAnchor.constraint(equalTo: topAnchor, constant: CandidateBarView.visualCenterY + opticalOffset),
+            wordLabel.centerYAnchor.constraint(equalTo: topAnchor, constant: centerY + opticalOffset),
         ])
     }
 
@@ -1601,7 +1670,7 @@ private final class CandidateBarCell: UICollectionViewCell {
 
         let centerY = stack.centerYAnchor.constraint(
             equalTo: contentView.topAnchor,
-            constant: CandidateBarView.visualCenterY
+            constant: CandidateBarView.idleVisualCenterY
         )
         stackCenterYConstraint = centerY
 
@@ -1613,11 +1682,11 @@ private final class CandidateBarCell: UICollectionViewCell {
 
             primaryBackdrop.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 2),
             primaryBackdrop.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -2),
-            primaryBackdrop.centerYAnchor.constraint(equalTo: contentView.topAnchor, constant: CandidateBarView.visualCenterY),
+            primaryBackdrop.centerYAnchor.constraint(equalTo: contentView.topAnchor, constant: CandidateBarView.idleVisualCenterY),
             primaryBackdrop.heightAnchor.constraint(equalToConstant: 34),
 
             dividerView.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
-            dividerView.centerYAnchor.constraint(equalTo: contentView.topAnchor, constant: CandidateBarView.visualCenterY),
+            dividerView.centerYAnchor.constraint(equalTo: contentView.topAnchor, constant: CandidateBarView.idleVisualCenterY),
             dividerView.heightAnchor.constraint(equalToConstant: 16),
             dividerView.widthAnchor.constraint(equalToConstant: 1),
         ])
@@ -1641,7 +1710,7 @@ private final class CandidateBarCell: UICollectionViewCell {
         textLabel.text = text
         textLabel.textColor = theme.candidateText
         let opticalOffset = CandidateTextOpticalMetrics.labelCenterYOffset(for: KeyStyle.candidateFont, text: text)
-        stackCenterYConstraint?.constant = CandidateBarView.visualCenterY + opticalOffset
+        stackCenterYConstraint?.constant = CandidateBarView.idleVisualCenterY + opticalOffset
 
         if let comment, !comment.isEmpty {
             commentLabel.text = comment

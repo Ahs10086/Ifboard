@@ -109,6 +109,7 @@ final class KeyboardViewController: UIInputViewController,
     }
 
     private var heightConstraint: NSLayoutConstraint?
+    private var candidateBarHeightConstraint: NSLayoutConstraint?
     private var translateHeightConstraint: NSLayoutConstraint?
     private var lastAppliedMetrics: KeyboardMetrics = KeyboardLayoutMetrics.metrics(isLandscape: false, heightScalePercent: 100)
     /// 本次弹出期间使用的高度缩放：只在弹出前读取一次。主 App 改了缩放后，后台设置同步不会让已弹出的键盘中途改高度，
@@ -334,7 +335,7 @@ final class KeyboardViewController: UIInputViewController,
             candidateBar.leadingAnchor.constraint(equalTo: contentContainer.leadingAnchor),
             candidateBar.trailingAnchor.constraint(equalTo: contentContainer.trailingAnchor),
             candidateBar.topAnchor.constraint(equalTo: contentContainer.topAnchor),
-            candidateBar.heightAnchor.constraint(equalToConstant: KeyStyle.candidateBarHeight),
+            candidateBarHeightConstraintStored(),
 
             keyboard.overlayView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             keyboard.overlayView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
@@ -824,8 +825,13 @@ final class KeyboardViewController: UIInputViewController,
             isLandscape: form.landscape,
             heightScalePercent: scalePct,
             reservedTop: isTranslatePanelOpen ? TranslatePanelView.height(compact: landscape) : 0,
-            isPad: form.pad
+            isPad: form.pad,
+            isComposing: isComposingCached
         )
+        candidateBar.setTallMode(false)
+        if let bc = candidateBarHeightConstraint, abs(bc.constant - metrics.candidateBarHeight) > 0.5 {
+            bc.constant = metrics.candidateBarHeight
+        }
         if lastAppliedMetrics != metrics {
             lastAppliedMetrics = metrics
             keyboard.layoutMetrics = metrics
@@ -839,6 +845,12 @@ final class KeyboardViewController: UIInputViewController,
         if let hc = heightConstraint, abs(hc.constant - totalH) > 0.5 {
             hc.constant = totalH
         }
+    }
+
+    private func candidateBarHeightConstraintStored() -> NSLayoutConstraint {
+        let c = candidateBar.heightAnchor.constraint(equalToConstant: KeyboardLayoutMetrics.idleCandidateBarHeight)
+        candidateBarHeightConstraint = c
+        return c
     }
 
     private func contentTopConstraintStored() -> NSLayoutConstraint {

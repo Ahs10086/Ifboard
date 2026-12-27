@@ -42,8 +42,12 @@ public enum KeyboardLayoutMetrics {
     /// 少数情况下（键盘弹出后改过高度，系统在该 App 里重排键盘容器时）顶冠会消失直到 App 重进。
     /// 栏高 40pt（可点区域够大，不会「判定太严」）；图标中线 17pt（见 CandidateBarView.visualCenterY）：
     /// 有顶冠时只比「顶冠 + 栏」的正中低约 4pt，没顶冠时比正中高约 4pt、图标顶边离玻璃边缘约 6pt——两种状态都完整、都接近居中。
-    /// v3.1：栏高 56pt（顶部 16pt 留给系统玻璃顶冠，候选字下移到 33pt 中线完整显示）；候选栏固定不参与高度缩放，总高=56+键区缩放高。
-    public static let candidateBarHeight: CGFloat = 88
+    /// v4.2 栏高始终 44pt（对齐苹果原生一排候选栏，空闲/打字同高不跳动、键盘整体紧凑）；
+    /// 玻璃顶冠模糊靠候选栏不透明同色背景 + bringSubviewToFront 解决，不再靠加高避让。
+    public static let idleCandidateBarHeight: CGFloat = 44
+    public static let composingCandidateBarHeight: CGFloat = 44
+    /// 兼容旧引用
+    public static let candidateBarHeight: CGFloat = idleCandidateBarHeight
     public static let portraitRowHeight: CGFloat = 42
     public static let portraitRowGap: CGFloat = 12
     public static let landscapeRowHeight: CGFloat = 36
@@ -77,7 +81,7 @@ public enum KeyboardLayoutMetrics {
     /// - 竖屏 100% 时 45pt 行高 / 9pt 行距 / 249pt 总高；
     /// - 横屏时自动收敛为 36pt 行高 / 5pt 行距 / 201pt 总高，避免遮挡宿主输入框。
     /// - `reservedTop` > 0（翻译栏展开）时总高不变，四行键按比例压矮让出顶部空间。
-    public static func metrics(isLandscape: Bool, heightScalePercent: Int = 100, reservedTop: CGFloat = 0, isPad: Bool = false) -> KeyboardMetrics {
+    public static func metrics(isLandscape: Bool, heightScalePercent: Int = 100, reservedTop: CGFloat = 0, isPad: Bool = false, isComposing: Bool = false) -> KeyboardMetrics {
         let clampedScale = min(160, max(60, heightScalePercent))
         let scale = CGFloat(clampedScale) / 100.0
         let pad: PadSize? = isPad ? (isLandscape ? padLandscape : padPortrait) : nil
@@ -102,7 +106,7 @@ public enum KeyboardLayoutMetrics {
         let numRowH = (totalKeyH - 3 * numRowGap) / 4
 
         var m = KeyboardMetrics(
-            candidateBarHeight: candidateBarHeight,
+            candidateBarHeight: isComposing ? composingCandidateBarHeight : idleCandidateBarHeight,
             topInset: pad?.topInset ?? topInset,
             bottomInset: pad?.bottomInset ?? bottomInset,
             rowHeight: rowH,
