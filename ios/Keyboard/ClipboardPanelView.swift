@@ -85,6 +85,7 @@ final class ClipboardPanelView: UIView, UICollectionViewDataSource, UICollection
         layout.sectionInset = UIEdgeInsets(top: 4, left: 8, bottom: 8, right: 8)
         layout.headerReferenceSize = CGSize(width: 200, height: 22)
         collectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
+        collectionView.hideTopScrollEdgeEffect()
 
         super.init(frame: frame)
         backgroundColor = .clear

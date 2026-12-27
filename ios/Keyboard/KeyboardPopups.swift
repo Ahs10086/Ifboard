@@ -1262,6 +1262,7 @@ final class NumberStripView: UIView {
         addSubview(clipContainer)
 
         scrollView.showsVerticalScrollIndicator = true
+        scrollView.hideTopScrollEdgeEffect()
         scrollView.showsHorizontalScrollIndicator = false
         scrollView.alwaysBounceVertical = true
         scrollView.contentInsetAdjustmentBehavior = .never

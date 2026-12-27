@@ -277,6 +277,7 @@ final class CandidateBarView: UIView, UICollectionViewDataSource, UICollectionVi
         layout.minimumLineSpacing = 0
         layout.sectionInset = UIEdgeInsets(top: 0, left: 4, bottom: 0, right: 4)
         collectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
+        collectionView.hideTopScrollEdgeEffect()
 
         super.init(frame: frame)
         // 不透明背景跟键盘底色一致（深色不用纯黑，避免一大块黑框）
@@ -678,6 +679,7 @@ final class CandidateBarView: UIView, UICollectionViewDataSource, UICollectionVi
 
     private func setupGlidePreviewBar() {
         glidePreviewBar.backgroundColor = .clear
+        glidePreviewBar.hideTopScrollEdgeEffect()
         glidePreviewBar.showsHorizontalScrollIndicator = false
         glidePreviewBar.showsVerticalScrollIndicator = false
         glidePreviewBar.alwaysBounceHorizontal = true

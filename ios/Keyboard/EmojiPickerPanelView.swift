@@ -74,6 +74,7 @@ final class EmojiPickerPanelView: UIView, UICollectionViewDataSource, UICollecti
         layout.sectionInset = UIEdgeInsets(top: 2, left: 6, bottom: 8, right: 6)
         layout.headerReferenceSize = CGSize(width: 200, height: 22)
         collectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
+        collectionView.hideTopScrollEdgeEffect()
 
         super.init(frame: frame)
         backgroundColor = .clear

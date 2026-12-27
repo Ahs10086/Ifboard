@@ -41,6 +41,7 @@ final class CandidateGridView: UIView, UICollectionViewDataSource, UICollectionV
         layout.minimumLineSpacing = 2
         layout.sectionInset = UIEdgeInsets(top: 4, left: 4, bottom: 8, right: 4)
         collectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
+        collectionView.hideTopScrollEdgeEffect()
 
         super.init(frame: frame)
         backgroundColor = .clear

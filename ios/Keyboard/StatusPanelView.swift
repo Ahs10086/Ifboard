@@ -127,6 +127,7 @@ final class StatusPanelView: UIView, UICollectionViewDataSource, UICollectionVie
         layout.minimumLineSpacing = 0
         layout.sectionInset = UIEdgeInsets(top: 44, left: 11, bottom: 6, right: 11)
         collectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
+        collectionView.hideTopScrollEdgeEffect()
 
         super.init(frame: frame)
         backgroundColor = .clear
@@ -221,6 +222,7 @@ final class StatusPanelView: UIView, UICollectionViewDataSource, UICollectionVie
         schemaDimView.addSubview(schemaCardView)
 
         schemaScrollView.showsVerticalScrollIndicator = true
+        schemaScrollView.hideTopScrollEdgeEffect()
         schemaScrollView.showsHorizontalScrollIndicator = false
         schemaScrollView.alwaysBounceVertical = false
         schemaScrollView.translatesAutoresizingMaskIntoConstraints = false
@@ -304,6 +306,7 @@ final class StatusPanelView: UIView, UICollectionViewDataSource, UICollectionVie
         themeDimView.addSubview(themeCardView)
 
         themeScrollView.showsVerticalScrollIndicator = false
+        themeScrollView.hideTopScrollEdgeEffect()
         themeScrollView.showsHorizontalScrollIndicator = false
         themeScrollView.alwaysBounceVertical = true
         themeScrollView.translatesAutoresizingMaskIntoConstraints = false
