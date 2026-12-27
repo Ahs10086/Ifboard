@@ -1078,8 +1078,9 @@ final class CandidateBarView: UIView, UICollectionViewDataSource, UICollectionVi
     // MARK: 事件转发
 
     @objc private func handleExpandTap() {
-        // 右上角箭头：点一下直接收起键盘
-        delegate?.candidateBarDidTapDismissKeyboard(self)
+        // 右上角箭头：打字中（有候选）点开/收起候选词展开选项；
+        // 打完字时候选栏切回空闲栏，右上角箭头是 dismissButton，点按收起键盘。
+        delegate?.candidateBarDidToggleExpand(self)
     }
 
     @objc private func handleModeTap() {

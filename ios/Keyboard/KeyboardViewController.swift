@@ -3412,7 +3412,14 @@ final class KeyboardViewController: UIInputViewController,
     }
 
     func candidateBarDidToggleExpand(_ bar: CandidateBarView) {
-        setGridExpanded(!isGridExpanded)
+        // 打字中（有拼音 composing）：展开/收起候选词选项；
+        // 无 composing（打完字）：收起键盘。
+        if isComposingCached {
+            setGridExpanded(!isGridExpanded)
+        } else {
+            triggerKeyPressFeedback()
+            dismissKeyboard()
+        }
     }
 
     func candidateBarDidTapModeSwitch(_ bar: CandidateBarView) {
