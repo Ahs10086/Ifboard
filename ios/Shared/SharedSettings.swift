@@ -3,7 +3,7 @@ import Foundation
 import UIKit
 #endif
 
-/// 雾凇拼音支持的输入方案（默认全拼）
+/// 樱拼音支持的输入方案（默认全拼）
 enum RimeSchema: String, CaseIterable, Identifiable {
     case rimeIce = "rime_ice"
     case doublePinyinFlypy = "double_pinyin_flypy"
@@ -38,7 +38,7 @@ enum RimeSchema: String, CaseIterable, Identifiable {
 
     var displayName: String {
         switch self {
-        case .rimeIce: return "全拼（雾凇拼音）"
+        case .rimeIce: return "全拼（樱拼音）"
         case .doublePinyinFlypy: return "小鹤双拼"
         case .doublePinyin: return "自然码双拼"
         case .doublePinyinMspy: return "微软双拼"
@@ -65,7 +65,7 @@ enum RimeSchema: String, CaseIterable, Identifiable {
     /// 状态面板磁贴与主 App 概览里显示的方案名称（对齐安卓 Rime status area）
     var statusLabel: String {
         switch self {
-        case .rimeIce: return "雾凇拼音"
+        case .rimeIce: return "樱拼音"
         case .doublePinyinFlypy: return "小鹤双拼"
         case .doublePinyin: return "自然码双拼"
         case .doublePinyinMspy: return "微软双拼"

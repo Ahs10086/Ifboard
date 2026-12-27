@@ -68,7 +68,7 @@ public enum KeySwipeCommand: String, CaseIterable, Identifiable, Equatable, Hash
         case .oneHanded: return "开关单手模式"
         case .switchInputMethod: return "切换下一个输入法"
         case .hideKeyboard: return "收起键盘"
-        case .settings: return "打开 Ifboard 设置"
+        case .settings: return "打开樱键盘设置"
         case .none: return "无动作"
         }
     }

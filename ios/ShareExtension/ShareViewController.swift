@@ -185,7 +185,7 @@ private final class ShareExtensionViewModel: ObservableObject {
             if self.isPaired {
                 await self.connectLanForDiscovery()
             } else if self.appGroupAvailable {
-                self.statusLine = "尚未配对：请先在 Ifboard 主 App 中输入配对码"
+                self.statusLine = "尚未配对：请先在樱键盘主 App 中输入配对码"
             } else {
                 self.statusLine = "App Group 不可用：请在下方输入一次 24 位配对码即可直接流式发送"
             }
@@ -319,7 +319,7 @@ private final class ShareExtensionViewModel: ObservableObject {
             return
         }
         guard appGroupAvailable else {
-            statusLine = "App Group 不可用，请点击「直接发送」或在 Ifboard 主 App 内选择文件发送"
+            statusLine = "App Group 不可用，请点击「直接发送」或在樱键盘主 App 内选择文件发送"
             return
         }
         let payload = files.map { ($0.url, $0.fileName, $0.mimeType) }
@@ -327,7 +327,7 @@ private final class ShareExtensionViewModel: ObservableObject {
             statusLine = "无法写入共享暂存目录，请尝试直接发送"
             return
         }
-        let manualHint = "文件已放入待发队列，请手动切换到 Ifboard 主 App → 传输文件发送"
+        let manualHint = "文件已放入待发队列，请手动切换到樱键盘主 App → 传输文件发送"
         guard let url = URL(string: "ifboard://transfer?batch=\(batchId)"), let open = onOpenHostURL else {
             statusLine = manualHint
             return
@@ -785,7 +785,7 @@ private struct ShareExtensionRootView: View {
                             Label("文件传输已关闭", systemImage: "slash.circle")
                                 .font(.headline)
                                 .foregroundStyle(Color.secondary)
-                            Text("你已在 Ifboard 设置中关闭了「文件传输」。关闭后不发送也不接收文件。\n\n如需继续使用，请打开 Ifboard 主 App，在「同步与传输」中重新开启。")
+                            Text("你已在樱键盘设置中关闭了「文件传输」。关闭后不发送也不接收文件。\n\n如需继续使用，请打开樱键盘主 App，在「同步与传输」中重新开启。")
                                 .font(.subheadline)
                                 .foregroundStyle(Color.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -826,7 +826,7 @@ private struct ShareExtensionRootView: View {
                             }
                         }
                     } footer: {
-                        Text("通过 Sideloadly / 免费账号自签时，分享扩展与主 App 各自独立，需在此填写一次配对码即可直接流式发送；发送超大视频或跨网络走 OneDrive 建议直接打开 Ifboard 主 App。")
+                        Text("通过 Sideloadly / 免费账号自签时，分享扩展与主 App 各自独立，需在此填写一次配对码即可直接流式发送；发送超大视频或跨网络走 OneDrive 建议直接打开樱键盘主 App。")
                     }
                 }
 
@@ -978,7 +978,7 @@ private struct ShareExtensionRootView: View {
                             Button {
                                 vm.handoffToMainApp()
                             } label: {
-                                Label("在 Ifboard 主 App 中发送（推荐大文件）", systemImage: "arrow.up.forward.app.fill")
+                                Label("在樱键盘主 App 中发送（推荐大文件）", systemImage: "arrow.up.forward.app.fill")
                             }
                             .font(.body.weight(.semibold))
                         }
@@ -1004,7 +1004,7 @@ private struct ShareExtensionRootView: View {
                             Button {
                                 vm.handoffToMainApp()
                             } label: {
-                                Label("交给 Ifboard 主 App 发送", systemImage: "arrow.up.forward.app")
+                                Label("交给樱键盘主 App 发送", systemImage: "arrow.up.forward.app")
                             }
                         }
                     }
@@ -1014,7 +1014,7 @@ private struct ShareExtensionRootView: View {
                 }
                 }
             }
-            .navigationTitle("Ifboard 传输")
+            .navigationTitle("樱键盘传输")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {

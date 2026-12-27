@@ -397,10 +397,10 @@ struct ContentView: View {
                         size: 38
                     )
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("启用 Ifboard 键盘")
+                        Text("启用樱键盘")
                             .font(.headline)
                             .foregroundStyle(Color.primary)
-                        Text("前往「设置 → 通用 → 键盘 → 添加新键盘」勾选 Ifboard。「允许完全访问」保持关闭即可打字。")
+                        Text("前往「设置 → 通用 → 键盘 → 添加新键盘」勾选樱键盘。「允许完全访问」保持关闭即可打字。")
                             .font(.caption)
                             .foregroundStyle(Color.secondary)
                             .fixedSize(horizontal: false, vertical: true)

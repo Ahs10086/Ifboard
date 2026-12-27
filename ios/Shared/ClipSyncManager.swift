@@ -412,7 +412,7 @@ final class ClipSyncManager {
         return SyncInvite.format(code: code, relay: relayBase)
     }
 
-    /// 复制配对信息等敏感内容到系统剪贴板：自动过期，不进入 Ifboard 历史与同步。
+    /// 复制配对信息等敏感内容到系统剪贴板：自动过期，不进入樱键盘历史与同步。
     /// 不设 localOnly：配对信息本来就是拿到另一台设备上粘贴的，同一 Apple ID 的 iPad / Mac 要能经「通用剪贴板」收到
     /// （以前设了 localOnly，iPad 上粘贴拿到的是通用剪贴板里早先的别的内容）。
     static func copySensitiveToPasteboard(_ text: String, expireAfter seconds: TimeInterval = 120) {

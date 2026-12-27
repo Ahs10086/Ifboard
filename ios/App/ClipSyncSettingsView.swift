@@ -722,7 +722,7 @@ struct ClipSyncSettingsView: View {
         } header: {
             Text(title)
         } footer: {
-            Text("仅使用「应用/Ifboard」专属文件夹，剪贴板、文件、词库与设置目录结构与 WebDAV 完全一致。")
+            Text("仅使用专属应用文件夹，剪贴板、文件、词库与设置目录结构与 WebDAV 完全一致。")
         }
     }
 

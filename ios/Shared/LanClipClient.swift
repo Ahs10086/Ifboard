@@ -90,7 +90,7 @@ struct LanTcpProbeReport {
     var shortStatus: String {
         switch outcome {
         case .connected(let isV3, let note):
-            return isV3 ? "TCP 成功，已检测到 Ifboard v3 服务端（\(elapsedMs) ms）" : "TCP 成功（\(elapsedMs) ms，\(note)）"
+            return isV3 ? "TCP 成功，已检测到电脑端同步服务 v3（\(elapsedMs) ms）" : "TCP 成功（\(elapsedMs) ms，\(note)）"
         case .permissionDenied(let detail):
             return "本地网络权限被拒（\(elapsedMs) ms）：\(detail)"
         case .refused(let detail):

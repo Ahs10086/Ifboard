@@ -347,7 +347,7 @@ struct LearnedWordsView: View {
         if !vm.appGroupAvailable {
             return "还没有同步下来的英文词（当前未启用 App Group，主 App 仅可查看已同步到本容器的英文词）"
         }
-        return "还没有英文词，常打的新词（如 Ifboard）会自动记在这里"
+        return "还没有英文词，常打的新词（如樱键盘）会自动记在这里"
     }
 }
 

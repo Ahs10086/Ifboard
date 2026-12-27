@@ -29,9 +29,9 @@ enum LocalNetworkPermissionState: Equatable {
     var guidanceText: String? {
         switch self {
         case .denied(let detail):
-            return "请在系统「设置 → 隐私与安全性 → 本地网络 → Ifboard」中打开开关，否则局域网直连电脑会被系统拦截。（\(detail)）"
+            return "请在系统「设置 → 隐私与安全性 → 本地网络 → 樱键盘」中打开开关，否则局域网直连电脑会被系统拦截。（\(detail)）"
         case .indeterminate(let detail):
-            return "若局域网始终连不上，请检查「设置 → 隐私与安全性 → 本地网络 → Ifboard」是否已打开。（\(detail)）"
+            return "若局域网始终连不上，请检查「设置 → 隐私与安全性 → 本地网络 → 樱键盘」是否已打开。（\(detail)）"
         default:
             return nil
         }
@@ -184,7 +184,7 @@ struct LanDiagnosticSnapshot {
         let df = DateFormatter()
         df.dateFormat = "yyyy-MM-dd HH:mm:ss"
         var lines: [String] = []
-        lines.append("=== Ifboard iOS 局域网诊断报告 ===")
+        lines.append("=== 樱键盘局域网诊断报告 ===")
         lines.append("时间: \(df.string(from: generatedAt))")
         lines.append("App Group: \(SharedSettings.shared.isAppGroupAvailable ? "已启用" : "未启用")")
         lines.append("")

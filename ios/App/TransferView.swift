@@ -166,7 +166,7 @@ struct TransferView: View {
                     Text(manager.statusMessage)
                         .font(.subheadline)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text("iOS 仅在前台打开 Ifboard 时接收文件；不在局域网时优先经云中转收发（单文件 ≤ 100 MB），超限时可自动回落 OneDrive。")
+                    Text("iOS 仅在前台打开樱键盘时接收文件；不在局域网时优先经云中转收发（单文件 ≤ 100 MB），超限时可自动回落 OneDrive。")
                         .font(.caption)
                         .foregroundStyle(Color.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -380,7 +380,7 @@ struct TransferView: View {
     private var receivedFilesSection: some View {
         Section {
             if manager.receivedFiles.isEmpty {
-                Text("还没有收到文件。收到的文件会保存在本 App 的 Documents 目录，可在系统「文件 → 我的 iPhone → Ifboard」中随时访问。")
+                Text("还没有收到文件。收到的文件会保存在本 App 的 Documents 目录，可在系统「文件 → 我的 iPhone → 樱键盘」中随时访问。")
                     .font(.caption)
                     .foregroundStyle(Color.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -440,7 +440,7 @@ struct TransferView: View {
         } header: {
             Text("已收到的文件（\(manager.receivedFiles.count)）")
         } footer: {
-            Text("文件保存在「文件 → 我的 iPhone → Ifboard」。点文件名可预览，点分享按钮可转存到其他应用。")
+            Text("文件保存在「文件 → 我的 iPhone → 樱键盘」。点文件名可预览，点分享按钮可转存到其他应用。")
         }
     }
 

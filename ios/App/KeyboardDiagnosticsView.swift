@@ -31,7 +31,7 @@ struct KeyboardDiagnosticsView: View {
             }
             Section("最近 \(records.count) 条（新的在下面）") {
                 if records.isEmpty {
-                    Text("还没有记录：先切到 Ifboard 键盘弹出一次").foregroundStyle(Color.secondary)
+                    Text("还没有记录：先切到樱键盘弹出一次").foregroundStyle(Color.secondary)
                 }
                 ForEach(Array(records.enumerated()), id: \.offset) { _, r in
                     Text(r)

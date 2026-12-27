@@ -594,7 +594,7 @@ final class LanFileSession {
         }
 
         guard allowReceiveFiles else {
-            await reject("当前不在 Ifboard 主 App，无法接收文件")
+            await reject("当前不在樱键盘主 App，无法接收文件")
             return
         }
         guard FileTransferProtocol.validateIncomingBegin(id: beg.id, sha: beg.sha, size: beg.size) else {

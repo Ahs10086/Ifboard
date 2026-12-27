@@ -31,7 +31,7 @@ public enum SyncMethod: String, CaseIterable, Identifiable, Equatable, Hashable 
         switch self {
         case .cloudflare: return "端到端加密云中转，跨网络实时同步剪贴板、词库和文件"
         case .webdav: return "Koofr、坚果云、自己搭的 Nextcloud / 群晖等"
-        case .onedrive: return "微软个人 OneDrive 应用文件夹（Ifboard），免额外服务器"
+        case .onedrive: return "微软个人 OneDrive 专属应用文件夹，免额外服务器"
         case .lan: return "只在同一 Wi-Fi 下和电脑互传剪贴板与文件，不经云端"
         }
     }

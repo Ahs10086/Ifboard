@@ -598,7 +598,7 @@ final class FileTransferManager: ObservableObject {
                 totalBytes: event.totalBytes,
                 bytesPerSecond: 0,
                 state: .done,
-                note: "已保存到「文件 → 我的 iPhone → Ifboard」",
+                note: "已保存到「文件 → 我的 iPhone → 樱键盘」",
                 savedURL: savedURL,
                 updatedAt: Date()
             ))
@@ -1430,7 +1430,7 @@ final class FileTransferManager: ObservableObject {
                 totalBytes: manifest.size,
                 bytesPerSecond: 0,
                 state: .done,
-                note: "经云中转收到，已保存到「文件 → 我的 iPhone → Ifboard」",
+                note: "经云中转收到，已保存到「文件 → 我的 iPhone → 樱键盘」",
                 savedURL: finalURL,
                 updatedAt: Date()
             ))
@@ -1699,7 +1699,7 @@ final class FileTransferManager: ObservableObject {
                 totalBytes: fileEvent.size,
                 bytesPerSecond: 0,
                 state: .done,
-                note: "经 OneDrive 收到，已保存到「文件 → 我的 iPhone → Ifboard」",
+                note: "经 OneDrive 收到，已保存到「文件 → 我的 iPhone → 樱键盘」",
                 savedURL: finalURL,
                 updatedAt: Date()
             ))

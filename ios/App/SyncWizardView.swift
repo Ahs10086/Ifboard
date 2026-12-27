@@ -567,7 +567,7 @@ struct SyncWizardView: View {
 
     private var navigationTitle: String {
         switch vm.step {
-        case .role: return isOnboarding ? "欢迎使用 Ifboard" : "同步设置向导"
+        case .role: return isOnboarding ? "欢迎使用樱键盘" : "同步设置向导"
         case .joinDevice: return "加入已有设备"
         case .chooseMethod: return "选择同步方式"
         case .configureCloudflare: return "配置 Cloudflare 中转"
@@ -623,7 +623,7 @@ struct SyncWizardView: View {
                         Label("第一步：先在系统设置里启用键盘", systemImage: "keyboard.badge.ellipsis")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(AppTheme.brandInk)
-                        Text("前往「设置 → 通用 → 键盘 → 添加新键盘」选择 Ifboard，并开启「允许完全访问」。")
+                        Text("前往「设置 → 通用 → 键盘 → 添加新键盘」选择樱键盘，并开启「允许完全访问」。")
                             .font(.caption)
                             .foregroundStyle(Color.secondary)
                         Button {
@@ -1032,7 +1032,7 @@ struct SyncWizardView: View {
     private var configureOneDriveView: some View {
         Form {
             Section {
-                Text("OneDrive 可以作为主同步使用：剪贴板、文件、词库和设置都会存到你个人 OneDrive 的「应用/Ifboard」文件夹里，目录结构与 WebDAV 完全一致。")
+                Text("OneDrive 可以作为主同步使用：剪贴板、文件、词库和设置都会存到你个人 OneDrive 的专属应用文件夹里，目录结构与 WebDAV 完全一致。")
                     .font(.caption)
                     .foregroundStyle(Color.secondary)
                     .warmCardRow()
@@ -1161,7 +1161,7 @@ struct SyncWizardView: View {
                         Text("当前主同步：\(method.displayName)")
                             .font(.subheadline.weight(.medium))
                     }
-                    Text("把下面的配对信息填到电脑或其他设备的 Ifboard 里，就能自动同步。配对信息就是加密钥匙，请勿发给别人。")
+                    Text("把下面的配对信息填到电脑或其他设备的樱键盘里，就能自动同步。配对信息就是加密钥匙，请勿发给别人。")
                         .font(.caption)
                         .foregroundStyle(Color.secondary)
                 }

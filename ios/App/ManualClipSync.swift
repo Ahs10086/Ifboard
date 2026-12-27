@@ -194,17 +194,17 @@ struct ControlCenterGuide: View {
         if #available(iOS 18.0, *) {
             return [
                 "从屏幕右上角下滑打开控制中心，按住空白处",
-                "点最下面的「添加控制」，搜索 Ifboard",
+                "点最下面的「添加控制」，搜索樱键盘",
                 "选「同步剪贴板」",
             ]
         } else if #available(iOS 16.0, *) {
             return [
-                "打开「快捷指令」，新建一个，搜索 Ifboard",
+                "打开「快捷指令」，新建一个，搜索樱键盘",
                 "选「同步剪贴板」，再添加到主屏幕",
                 "也可以在「设置 → 辅助功能 → 触控 → 轻点背面」里选它",
             ]
         }
-        return ["按住桌面上的 Ifboard 图标，选「同步剪贴板」"]
+        return ["按住桌面上的樱键盘图标，选「同步剪贴板」"]
     }
 
     var body: some View {
@@ -222,7 +222,7 @@ struct ControlCenterGuide: View {
                 }
             }
             if #available(iOS 16.0, *) {
-                Text("按住桌面上的 Ifboard 图标也有「同步剪贴板」。")
+                Text("按住桌面上的樱键盘图标也有「同步剪贴板」。")
                     .font(.footnote)
                     .foregroundStyle(Color.secondary)
             }

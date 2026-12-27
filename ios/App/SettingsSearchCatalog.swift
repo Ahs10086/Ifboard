@@ -165,7 +165,7 @@ enum SettingsSearchCatalog {
             id: "enableKeyboard",
             category: .inputSchema,
             sectionTitle: "启用键盘",
-            title: "启用 Ifboard 键盘",
+            title: "启用樱键盘",
             subtitle: "添加新键盘并开启「允许完全访问」",
             keywords: "启用 安装 添加键盘 完全访问 系统设置 qyjp yxwqfw"
         ),
@@ -182,8 +182,8 @@ enum SettingsSearchCatalog {
             category: .inputSchema,
             sectionTitle: "中文输入方案",
             title: "默认中文方案",
-            subtitle: "全拼（雾凇拼音）及小鹤、自然码、微软、搜狗、智能 ABC、紫光、拼音加加双拼",
-            keywords: "全拼 双拼 小鹤 自然码 微软 搜狗 智能abc 紫光 拼音加加 雾凇 拼音方案 schema qp sp xhsp zrm wr sg abc zg pyjj ws"
+            subtitle: "全拼（樱拼音）及小鹤、自然码、微软、搜狗、智能 ABC、紫光、拼音加加双拼",
+            keywords: "全拼 双拼 小鹤 自然码 微软 搜狗 智能abc 紫光 拼音加加 樱拼音 拼音方案 schema qp sp xhsp zrm wr sg abc zg pyjj ws"
         ),
         SearchableSettingItem(
             id: "pickerSchemas",
@@ -920,10 +920,10 @@ enum SettingsSearchCatalog {
         SearchableSettingItem(
             id: "aboutVersion",
             category: .about,
-            sectionTitle: "关于 Ifboard",
+            sectionTitle: "关于樱键盘",
             title: "版本与开源许可",
             subtitle: "查看当前版本号、GitHub 仓库、手势说明与开源许可",
-            keywords: "版本 关于 帮助 教程 手势 开源 许可 github rime 雾凇 version about help bb gy bz"
+            keywords: "版本 关于 帮助 教程 手势 开源 许可 github rime 樱拼音 version about help bb gy bz"
         ),
     ]
 

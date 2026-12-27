@@ -1960,7 +1960,7 @@ struct AboutSettingsView: View {
                         Text("版本 \(shortVersion)（Build \(buildVersion)）")
                             .font(.system(.caption, design: .monospaced))
                             .foregroundStyle(Color.secondary)
-                        Text("支持全拼、多种双拼、滑行输入与跨设备加密同步。\n基于开源项目 Ifboard（github.com/Wlaina/Ifboard）二次开发，遵循原项目 LICENSE。")
+                        Text("樱键盘：为自己打造的本地输入法。全拼与多种双拼、滑行输入、邻键纠错，键盘大小与单手布局自由调节；输入数据留在本机，不开「完全访问」也能打字。")
                             .font(.caption)
                             .foregroundStyle(Color.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -1999,6 +1999,7 @@ struct AboutSettingsView: View {
             Section("开源许可") {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("输入引擎：Rime / librime（BSD-3-Clause）")
+                    Text("基于开源项目 Ifboard（github.com/Wlaina/Ifboard）二次开发，遵循原项目 LICENSE")
                     Text("词库与方案：雾凇拼音 rime-ice（全拼、多种双拼与英文混输）")
                     Text("动态配色：Material Color Utilities HCT 色板算法")
                 }

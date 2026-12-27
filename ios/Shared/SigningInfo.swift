@@ -112,7 +112,7 @@ enum SigningInfo {
     /// 诊断文本（不含任何密钥、账号或配对码）
     static func report(processName: String) -> String {
         var lines: [String] = []
-        lines.append("【Ifboard 签名诊断 · \(processName)】")
+        lines.append("【樱键盘签名诊断 · \(processName)】")
         let ver = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
         lines.append("版本：\(ver)")
         lines.append("Bundle ID：\(Bundle.main.bundleIdentifier ?? "?")")
