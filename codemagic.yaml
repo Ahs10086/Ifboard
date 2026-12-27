@@ -5,17 +5,26 @@ workflows:
     max_build_duration: 60
     environment:
       xcode: latest
+      vars:
+        HOMEBREW_NO_INSTALL_CLEANUP: "1"
     scripts:
+      - name: Prepare librime and icon
+        script: |
+          bash ios/scripts/prepare-rime.sh
+          brew install librsvg
+          python3 ios/scripts/android-icon-to-svg.py app/src/main/res ios/build-icon.svg
+          rsvg-convert -w 1024 -h 1024 -b '#D97757' ios/build-icon.svg -o ios/App/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png
       - name: Install XcodeGen and generate project
         script: |
           brew install xcodegen
           cd ios && xcodegen generate
       - name: Build unsigned
         script: |
-          xcodebuild -project ios/Ifboard.xcodeproj -scheme Ifboard -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          cd ios
+          xcodebuild -project Ifboard.xcodeproj -scheme Ifboard -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
       - name: Package IPA
         script: |
-          APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -1)
+          APP=ios/build/Build/Products/Release-iphoneos/Ifboard.app
           rm -rf Payload && mkdir Payload && cp -R "$APP" Payload/
           zip -r Ifboard-unsigned.ipa Payload
     artifacts:
