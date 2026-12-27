@@ -1004,12 +1004,12 @@ final class KeyboardViewController: UIInputViewController,
                 resizePreviewLeft = min(80, max(-20, resizeStartLeft + Int(tr.x.rounded())))
                 applyOneHandedLayout(s.oneHandedMode, animated: false)
             case 3: // 右边：往左拖变窄、往右拖变宽
-                resizePreviewRight = min(80, max(-20, resizeStartRight - Int(tr.x.rounded())))
+                resizePreviewRight = min(120, max(-20, resizeStartRight - Int(tr.x.rounded())))
                 applyOneHandedLayout(s.oneHandedMode, animated: false)
             case 4: // 中间圆盘：左右移动 + 上下移动整个键盘（下拖下边距变负、键盘下移变矮，下限 -80 对齐苹果位置）
                 let dx = Int(tr.x.rounded())
                 resizePreviewLeft = min(80, max(-20, resizeStartLeft + dx))
-                resizePreviewRight = min(80, max(-20, resizeStartRight - dx))
+                resizePreviewRight = min(120, max(-20, resizeStartRight - dx))
                 resizePreviewBottom = min(60, max(-80, resizeStartBottom - Int(tr.y.rounded())))
                 updateKeyboardMetricsIfNeeded()
                 applyOneHandedLayout(s.oneHandedMode, animated: false)
