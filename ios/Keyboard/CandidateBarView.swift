@@ -280,9 +280,9 @@ final class CandidateBarView: UIView, UICollectionViewDataSource, UICollectionVi
         collectionView.hideTopScrollEdgeEffect()
 
         super.init(frame: frame)
-        // 不透明背景跟键盘底色一致（深色不用纯黑，避免一大块黑框）
-        backgroundColor = KeyStyle.theme(false).background
-        isOpaque = true
+        // 背景透明，与键区一样透出系统键盘托盘底色，深浅都完全同色
+        backgroundColor = .clear
+        isOpaque = false
 
         setupCandidateViews()
         setupEnglishSuggestionBar()
@@ -1078,9 +1078,9 @@ final class CandidateBarView: UIView, UICollectionViewDataSource, UICollectionVi
     private func applyTheme() {
         let theme = KeyStyle.theme(isDark)
         currentTheme = theme
-        // 深色主题 background 是纯黑，与键区玻璃底色差太多显黑框；改用 surfaceContainerHigh 跟键盘底色一致
-        backgroundColor = theme.isDark ? theme.surfaceContainerHigh : theme.background
-        isOpaque = true
+        // 背景透明，与键区一样透出系统键盘托盘底色，深浅都完全同色，不单独深一档
+        backgroundColor = .clear
+        isOpaque = false
         expandButton.configure(icon: .expandMore, iconSize: 21, theme: theme)
         updateMenuIcon()
         dismissButton.configure(icon: .arrowDropDown, iconSize: 21, theme: theme)
