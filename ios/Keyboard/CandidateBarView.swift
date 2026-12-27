@@ -1081,9 +1081,9 @@ final class CandidateBarView: UIView, UICollectionViewDataSource, UICollectionVi
         // 背景透明，与键区一样透出系统键盘托盘底色，深浅都完全同色，不单独深一档
         backgroundColor = .clear
         isOpaque = false
-        expandButton.configure(icon: .expandMore, iconSize: 21, theme: theme)
+        expandButton.configure(emoji: "🫣", theme: theme)
         updateMenuIcon()
-        dismissButton.configure(icon: .arrowDropDown, iconSize: 21, theme: theme)
+        dismissButton.configure(emoji: "🫣", theme: theme)
         translateButton.configure(icon: .translate, iconSize: 19, theme: theme)
         updateTranslateActiveAppearance()
         undoButton.configure(icon: .undo, iconSize: 19, theme: theme)
@@ -1407,6 +1407,18 @@ private final class ToolCircleButton: UIControl {
 
     func configure(icon: MaterialIcon, iconSize: CGFloat, theme: IfboardTheme) {
         iconImageView.image = MaterialIcons.image(icon, size: iconSize, color: theme.candidateComment, opticallyCentered: true)
+        highlightColor = theme.keyPressHighlight
+        highlightCircle.backgroundColor = highlightColor
+        setPersistentCircle(theme.altKeyBackground)
+    }
+
+    func configure(emoji: String, theme: IfboardTheme) {
+        let font = UIFont.systemFont(ofSize: 22)
+        let textSize = (emoji as NSString).size(withAttributes: [.font: font])
+        let renderer = UIGraphicsImageRenderer(size: textSize)
+        iconImageView.image = renderer.image { _ in
+            (emoji as NSString).draw(at: .zero, withAttributes: [.font: font])
+        }
         highlightColor = theme.keyPressHighlight
         highlightCircle.backgroundColor = highlightColor
         setPersistentCircle(theme.altKeyBackground)
