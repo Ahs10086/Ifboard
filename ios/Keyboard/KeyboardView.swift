@@ -1398,7 +1398,8 @@ final class KeyboardView: UIView {
             drawSFSymbol("delete.left", in: r, pointSize: min(24, r.height * 0.58), color: fg)
 
         case .langSwitch:
-            drawText("🫪", in: r, font: .systemFont(ofSize: 22), color: fg)
+            // 中英切换键按状态显示：中文 🫪 / 英文 🙄
+            drawText(isAsciiMode ? "🙄" : "🫪", in: r, font: .systemFont(ofSize: 22), color: fg)
 
         case .globe:
             MaterialIcons.draw(.language, centeredIn: r, size: min(24, r.height * 0.66), color: fg)

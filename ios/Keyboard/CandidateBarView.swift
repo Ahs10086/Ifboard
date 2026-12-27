@@ -91,8 +91,8 @@ final class CandidateBarView: UIView, UICollectionViewDataSource, UICollectionVi
     /// 没顶冠时图标（约 22pt）顶端仍离玻璃边缘约 6pt（圆角处也不会被切），任何情况下都完整可见。
     /// 打字 composing 态（栏高 88pt）内容中线：避开系统玻璃顶冠
     static let visualCenterY: CGFloat = 62
-    /// 空闲工具栏态（栏高 44pt）内容中线：略低于正中，图标不被顶冠糊住
-    static let idleVisualCenterY: CGFloat = 30
+    /// 空闲工具栏态（栏高 44pt）内容中线：略高于正中，与下方按键拉开间距（候选词/工具栏图标同步上移）
+    static let idleVisualCenterY: CGFloat = 24
     /// 当前内容中线（随打字/空闲动态切换）
     private(set) var contentCenterY: CGFloat = visualCenterY
     private var clipCenterYConstraint: NSLayoutConstraint?
