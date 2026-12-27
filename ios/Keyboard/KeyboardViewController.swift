@@ -903,18 +903,18 @@ final class KeyboardViewController: UIInputViewController,
 
             top.topAnchor.constraint(equalTo: resizeOverlay.topAnchor, constant: 4),
             top.centerXAnchor.constraint(equalTo: resizeOverlay.centerXAnchor),
-            top.widthAnchor.constraint(equalToConstant: 180),
-            top.heightAnchor.constraint(equalToConstant: 30),
+            top.widthAnchor.constraint(equalToConstant: 220),
+            top.heightAnchor.constraint(equalToConstant: 44),
 
             left.leadingAnchor.constraint(equalTo: resizeOverlay.leadingAnchor, constant: 2),
             left.centerYAnchor.constraint(equalTo: resizeOverlay.centerYAnchor),
-            left.widthAnchor.constraint(equalToConstant: 30),
-            left.heightAnchor.constraint(equalToConstant: 90),
+            left.widthAnchor.constraint(equalToConstant: 44),
+            left.heightAnchor.constraint(equalToConstant: 100),
 
             right.trailingAnchor.constraint(equalTo: resizeOverlay.trailingAnchor, constant: -2),
             right.centerYAnchor.constraint(equalTo: resizeOverlay.centerYAnchor),
-            right.widthAnchor.constraint(equalToConstant: 30),
-            right.heightAnchor.constraint(equalToConstant: 90),
+            right.widthAnchor.constraint(equalToConstant: 44),
+            right.heightAnchor.constraint(equalToConstant: 100),
 
             pad.centerXAnchor.constraint(equalTo: resizeOverlay.centerXAnchor),
             pad.centerYAnchor.constraint(equalTo: resizeOverlay.centerYAnchor),
@@ -924,12 +924,12 @@ final class KeyboardViewController: UIInputViewController,
             reset.leadingAnchor.constraint(equalTo: resizeOverlay.leadingAnchor, constant: 44),
             reset.centerYAnchor.constraint(equalTo: resizeOverlay.centerYAnchor),
             reset.widthAnchor.constraint(equalToConstant: 84),
-            reset.heightAnchor.constraint(equalToConstant: 40),
+            reset.heightAnchor.constraint(equalToConstant: 48),
 
             confirm.trailingAnchor.constraint(equalTo: resizeOverlay.trailingAnchor, constant: -44),
             confirm.centerYAnchor.constraint(equalTo: resizeOverlay.centerYAnchor),
             confirm.widthAnchor.constraint(equalToConstant: 84),
-            confirm.heightAnchor.constraint(equalToConstant: 40),
+            confirm.heightAnchor.constraint(equalToConstant: 48),
 
             resizeHintLabel.centerXAnchor.constraint(equalTo: resizeOverlay.centerXAnchor),
             resizeHintLabel.bottomAnchor.constraint(equalTo: resizeOverlay.bottomAnchor, constant: -8),
@@ -943,6 +943,7 @@ final class KeyboardViewController: UIInputViewController,
 
     private func showResizeOverlay() {
         keyboard.cancelAllInteractions()
+        contentContainer.isUserInteractionEnabled = false
         refreshResizeHint()
         resizeOverlay.isHidden = false
         view.bringSubviewToFront(resizeOverlay)
@@ -978,7 +979,7 @@ final class KeyboardViewController: UIInputViewController,
             refreshResizeHint()
             view.layoutIfNeeded()
         case .ended, .cancelled:
-            s.keyboardHeightScalePercent = sessionHeightScalePercent
+            // 只预览，点「确定」才保存高度
             refreshResizeHint()
         default:
             break
@@ -988,7 +989,6 @@ final class KeyboardViewController: UIInputViewController,
     @objc private func handleResizeReset() {
         let s = SharedSettings.shared
         sessionHeightScalePercent = 95
-        s.keyboardHeightScalePercent = 95
         s.kbInsetTop = 0
         s.kbInsetBottom = 0
         s.kbInsetLeft = 0
@@ -1002,6 +1002,7 @@ final class KeyboardViewController: UIInputViewController,
     @objc private func handleResizeConfirm() {
         let s = SharedSettings.shared
         s.keyboardHeightScalePercent = sessionHeightScalePercent
+        contentContainer.isUserInteractionEnabled = true
         resizeOverlay.isHidden = true
         candidateBar.showToast("键盘大小已保存：高度 \(effectiveHeightScalePercent())%")
     }
