@@ -1366,8 +1366,8 @@ final class KeyboardView: UIView {
             let dimmed = delegate?.returnKeyEnabled == false
             let color = dimmed ? fg.withAlphaComponent(0.38) : fg
             switch delegate?.returnKeyLabel ?? .icon(.keyboardReturn) {
-            case .icon:
-                drawSFSymbol("return", in: r, pointSize: min(22, r.height * 0.54), color: color)
+            case .icon(let icon):
+                MaterialIcons.draw(icon, centeredIn: r, size: min(29, r.height * 0.72), color: color)
             case .text(let t):
                 drawText(t, in: r, font: KeyStyle.functionFont, color: color)
             }
@@ -1381,31 +1381,24 @@ final class KeyboardView: UIView {
             }
 
         case .shift:
-            // 大小写切换键：🤡 本尊（系统 emoji 字符）
-            drawText("🤡", in: r, font: UIFont.systemFont(ofSize: min(26, r.height * 0.62)), color: fg)
-            if shift == .locked {
-                // 大写锁定：小丑下方加一条横线
-                let bar = CGRect(x: r.midX - 9, y: r.maxY - 6, width: 18, height: 2.5)
-                fg.setFill()
-                UIBezierPath(roundedRect: bar, cornerRadius: 1.25).fill()
-            } else if shift == .once {
-                let dot = CGRect(x: r.midX - 2, y: r.maxY - 7, width: 4, height: 4)
-                fg.setFill()
-                UIBezierPath(ovalIn: dot).fill()
-            }
+            let icon: MaterialIcon = shift == .locked ? .capslockLock : shift == .once ? .capslockOnce : .capslockNone
+            MaterialIcons.draw(icon, centeredIn: r, size: min(27, r.height * 0.70), color: fg)
 
         case .backspace:
-            drawSFSymbol("delete.left", in: r, pointSize: min(24, r.height * 0.58), color: fg)
+            MaterialIcons.draw(.backspace, centeredIn: r, size: min(36, r.height * 0.82), color: fg)
 
         case .langSwitch:
-            drawText(isAsciiMode ? "英" : "中", in: r, font: KeyStyle.langSwitchFont, color: fg)
+            drawText("🫪", in: r, font: .systemFont(ofSize: 22), color: fg)
 
         case .globe:
             MaterialIcons.draw(.language, centeredIn: r, size: min(24, r.height * 0.66), color: fg)
 
         case .emojiPanel:
-            // 苹果原生表情键：实心笑脸
-            drawSFSymbol("face.smiling.fill", in: r, pointSize: min(26, r.height * 0.62), color: fg)
+            // 苹果原生表情键：SF Symbol 线性笑脸
+            let cfg = UIImage.SymbolConfiguration(pointSize: min(24, r.height * 0.58), weight: .regular)
+            if let img = UIImage(systemName: "face.smiling", withConfiguration: cfg)?.withTintColor(fg, renderingMode: .alwaysOriginal) {
+                img.draw(in: CGRect(x: r.midX - img.size.width / 2, y: r.midY - img.size.height / 2, width: img.size.width, height: img.size.height))
+            }
         }
     }
 
@@ -1440,13 +1433,6 @@ final class KeyboardView: UIView {
             return isAsciiMode ? KeyboardCatalog.uppercaseChar(c, locale: activeLocale) : c.uppercased()
         }
         return c.lowercased()
-    }
-
-    /// 苹果原生 SF Symbol 图标居中绘制
-    private func drawSFSymbol(_ name: String, in r: CGRect, pointSize: CGFloat, color: UIColor) {
-        let cfg = UIImage.SymbolConfiguration(pointSize: pointSize, weight: .regular)
-        guard let img = UIImage(systemName: name, withConfiguration: cfg)?.withTintColor(color, renderingMode: .alwaysOriginal) else { return }
-        img.draw(in: CGRect(x: r.midX - img.size.width / 2, y: r.midY - img.size.height / 2, width: img.size.width, height: img.size.height))
     }
 
     private func drawText(_ s: String, in r: CGRect, font: UIFont, color: UIColor, yOffset: CGFloat = 0) {
