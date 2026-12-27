@@ -42,8 +42,8 @@ public enum KeyboardLayoutMetrics {
     /// 少数情况下（键盘弹出后改过高度，系统在该 App 里重排键盘容器时）顶冠会消失直到 App 重进。
     /// 栏高 40pt（可点区域够大，不会「判定太严」）；图标中线 17pt（见 CandidateBarView.visualCenterY）：
     /// 有顶冠时只比「顶冠 + 栏」的正中低约 4pt，没顶冠时比正中高约 4pt、图标顶边离玻璃边缘约 6pt——两种状态都完整、都接近居中。
-    /// 总高仍是 249pt：行距 11→9（三处共 6pt）让给栏。
-    public static let candidateBarHeight: CGFloat = 40
+    /// v3.1：栏高 56pt（顶部 16pt 留给系统玻璃顶冠，候选字下移到 33pt 中线完整显示）；候选栏固定不参与高度缩放，总高=56+键区缩放高。
+    public static let candidateBarHeight: CGFloat = 56
     public static let portraitRowHeight: CGFloat = 45
     public static let portraitRowGap: CGFloat = 10
     public static let landscapeRowHeight: CGFloat = 36

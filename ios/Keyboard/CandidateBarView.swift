@@ -89,7 +89,7 @@ final class CandidateBarView: UIView, UICollectionViewDataSource, UICollectionVi
     /// 系统通常在键盘视图上方另画约 16pt 玻璃「顶冠」（键盘看不到它）：有顶冠时「顶冠 + 栏 + 留白」共 58pt，
     /// 视觉正中在栏内约 13pt；没有顶冠时正中在约 21pt。取 17pt：两种状态各偏约 4pt，
     /// 没顶冠时图标（约 22pt）顶端仍离玻璃边缘约 6pt（圆角处也不会被切），任何情况下都完整可见。
-    static let visualCenterY: CGFloat = 17
+    static let visualCenterY: CGFloat = 33
 
     weak var delegate: CandidateBarViewDelegate?
 

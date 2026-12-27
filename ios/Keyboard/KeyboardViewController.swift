@@ -371,6 +371,8 @@ final class KeyboardViewController: UIInputViewController,
         h.isActive = true
         heightConstraint = h
 
+        // 候选栏固定高度不参与缩放，且始终在键区之上完整显示
+        contentContainer.bringSubviewToFront(candidateBar)
         applySharedUserSettings()
         bindClipSyncCallbacks()
         WordLearner.shared.prepare(rimeDir: SharedSettings.shared.rimeUserDataDirectory())
