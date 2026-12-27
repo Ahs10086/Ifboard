@@ -20,6 +20,9 @@ struct StatusTileItem: Equatable {
         case dictSync = "a:DictSync"
         case textEditing = "a:TextEditing"
         case resizeKeyboard = "a:ResizeKeyboard"
+        case emojiPanel = "a:EmojiPanel"
+        case clipboard = "a:Clipboard"
+        case settings = "a:Settings"
     }
 
     enum Icon: Equatable {
@@ -31,6 +34,7 @@ struct StatusTileItem: Equatable {
     let label: String
     let icon: Icon
     let active: Bool
+    var hiddenByUser: Bool = false
 
     var orderKey: String { kind.rawValue }
 }
@@ -43,6 +47,8 @@ protocol StatusPanelViewDelegate: AnyObject {
     func statusPanel(_ panel: StatusPanelView, didSelectCustomSeedARGB argb: UInt32, silent: Bool)
     func statusPanelDidCycleThemeAppearance(_ panel: StatusPanelView)
     func statusPanel(_ panel: StatusPanelView, didReorderKeys keys: [String])
+    func statusPanel(_ panel: StatusPanelView, didToggleTileVisibility kind: StatusTileItem.Kind)
+    func statusPanelDidToggleEditMode(_ panel: StatusPanelView)
     func statusPanelDidTriggerHaptic(_ panel: StatusPanelView)
 }
 
@@ -62,6 +68,9 @@ final class StatusPanelView: UIView, UICollectionViewDataSource, UICollectionVie
     }
 
     private var items: [StatusTileItem] = []
+    private(set) var isEditMode = false
+    private let editButton = UIButton(type: .system)
+    private let headerLabel = UILabel()
     private var currentSchema: RimeSchema = .rimeIce
     private let collectionView: UICollectionView
     private var draggingIndexPath: IndexPath?
@@ -116,7 +125,7 @@ final class StatusPanelView: UIView, UICollectionViewDataSource, UICollectionVie
         let layout = UICollectionViewFlowLayout()
         layout.minimumInteritemSpacing = 0
         layout.minimumLineSpacing = 0
-        layout.sectionInset = UIEdgeInsets(top: 6, left: 11, bottom: 6, right: 11)
+        layout.sectionInset = UIEdgeInsets(top: 44, left: 11, bottom: 6, right: 11)
         collectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
 
         super.init(frame: frame)
@@ -124,6 +133,7 @@ final class StatusPanelView: UIView, UICollectionViewDataSource, UICollectionVie
         isOpaque = false
 
         setupCollectionView()
+        setupEditHeader()
         setupSchemaPickerOverlay()
         setupDictSyncOverlay()
         // 24 色色板与 HSB 渐变取色弹层推迟至首次点击「主题」磁贴时懒创建，减少冷启动初始化耗时
@@ -160,6 +170,39 @@ final class StatusPanelView: UIView, UICollectionViewDataSource, UICollectionVie
             collectionView.topAnchor.constraint(equalTo: topAnchor),
             collectionView.bottomAnchor.constraint(equalTo: bottomAnchor),
         ])
+    }
+
+    private func setupEditHeader() {
+        headerLabel.text = "工具"
+        headerLabel.font = GboardFont.font(ofSize: 14)
+        headerLabel.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(headerLabel)
+        editButton.setTitle("自定义", for: .normal)
+        editButton.titleLabel?.font = GboardFont.font(ofSize: 13)
+        editButton.translatesAutoresizingMaskIntoConstraints = false
+        editButton.addTarget(self, action: #selector(handleEditToggle), for: .touchUpInside)
+        addSubview(editButton)
+        NSLayoutConstraint.activate([
+            headerLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
+            headerLabel.topAnchor.constraint(equalTo: topAnchor, constant: 10),
+            editButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
+            editButton.centerYAnchor.constraint(equalTo: headerLabel.centerYAnchor),
+        ])
+        applyEditHeaderTheme()
+    }
+
+    private func applyEditHeaderTheme() {
+        let theme = KeyStyle.theme(isDark)
+        headerLabel.textColor = theme.keyText
+        editButton.setTitleColor(theme.keyText, for: .normal)
+    }
+
+    @objc private func handleEditToggle() {
+        isEditMode.toggle()
+        editButton.setTitle(isEditMode ? "完成" : "自定义", for: .normal)
+        delegate?.statusPanelDidTriggerHaptic(self)
+        // 通知上层按编辑模式重新供数（编辑时包含已隐藏工具）
+        delegate?.statusPanelDidToggleEditMode(self)
     }
 
     private func setupSchemaPickerOverlay() {
@@ -853,6 +896,7 @@ final class StatusPanelView: UIView, UICollectionViewDataSource, UICollectionVie
     }
 
     private func applyTheme() {
+        applyEditHeaderTheme()
         collectionView.reloadData()
         if hasSetupThemePicker && !themeDimView.isHidden {
             rebuildThemePickerContents()
@@ -905,13 +949,17 @@ final class StatusPanelView: UIView, UICollectionViewDataSource, UICollectionVie
 
     func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
         let cell = collectionView.dequeueReusableCell(withReuseIdentifier: StatusTileCell.reuseID, for: indexPath) as! StatusTileCell
-        cell.configure(item: items[indexPath.item], dark: isDark)
+        cell.configure(item: items[indexPath.item], dark: isDark, editMode: isEditMode)
         return cell
     }
 
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         guard indexPath.item < items.count else { return }
         let item = items[indexPath.item]
+        if isEditMode {
+            delegate?.statusPanel(self, didToggleTileVisibility: item.kind)
+            return
+        }
         if item.kind == .schema {
             presentSchemaPicker()
         } else {
@@ -956,7 +1004,9 @@ final class StatusPanelView: UIView, UICollectionViewDataSource, UICollectionVie
         asciiPunct: Bool,
         searchSingleChar: Bool,
         schema: RimeSchema,
-        savedOrder: [String]
+        savedOrder: [String],
+        hiddenKeys: Set<String> = [],
+        includeHidden: Bool = false
     ) -> [StatusTileItem] {
         // 默认顺序按参考截图排列：「单手模式」占原「悬浮键盘」磁贴位（a:FloatingKeyboard）
         let oneHandedLabel: String
@@ -982,6 +1032,24 @@ final class StatusPanelView: UIView, UICollectionViewDataSource, UICollectionVie
                 kind: .resizeKeyboard,
                 label: "调节大小",
                 icon: .text("⤢"),
+                active: false
+            ),
+            StatusTileItem(
+                kind: .emojiPanel,
+                label: "表情",
+                icon: .material(.sentimentSatisfied),
+                active: false
+            ),
+            StatusTileItem(
+                kind: .clipboard,
+                label: "剪贴板",
+                icon: .material(.contentPaste),
+                active: false
+            ),
+            StatusTileItem(
+                kind: .settings,
+                label: "设置",
+                icon: .material(.settings),
                 active: false
             ),
             StatusTileItem(
@@ -1078,6 +1146,12 @@ final class StatusPanelView: UIView, UICollectionViewDataSource, UICollectionVie
             ))
         }
 
+        for i in defaults.indices {
+            defaults[i].hiddenByUser = hiddenKeys.contains(defaults[i].orderKey)
+        }
+        if !includeHidden {
+            defaults.removeAll { $0.hiddenByUser }
+        }
         guard !savedOrder.isEmpty else { return defaults }
         var rank: [String: Double] = [:]
         for (i, k) in savedOrder.enumerated() {
@@ -1107,6 +1181,7 @@ private final class StatusTileCell: UICollectionViewCell {
     private let iconImageView = UIImageView()
     private let textIconLabel = UILabel()
     private let titleLabel = UILabel()
+    private let badgeLabel = UILabel()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -1144,6 +1219,14 @@ private final class StatusTileCell: UICollectionViewCell {
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
         pillView.addSubview(titleLabel)
 
+        badgeLabel.font = UIFont.systemFont(ofSize: 13, weight: .bold)
+        badgeLabel.textAlignment = .center
+        badgeLabel.layer.cornerRadius = 9
+        badgeLabel.clipsToBounds = true
+        badgeLabel.isHidden = true
+        badgeLabel.translatesAutoresizingMaskIntoConstraints = false
+        contentView.addSubview(badgeLabel)
+
         NSLayoutConstraint.activate([
             pillView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 5),
             pillView.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -5),
@@ -1173,6 +1256,11 @@ private final class StatusTileCell: UICollectionViewCell {
             titleLabel.leadingAnchor.constraint(equalTo: iconBox.trailingAnchor, constant: 8),
             titleLabel.trailingAnchor.constraint(equalTo: pillView.trailingAnchor, constant: -10),
             titleLabel.centerYAnchor.constraint(equalTo: pillView.centerYAnchor),
+
+            badgeLabel.trailingAnchor.constraint(equalTo: pillView.trailingAnchor, constant: 4),
+            badgeLabel.topAnchor.constraint(equalTo: pillView.topAnchor, constant: -6),
+            badgeLabel.widthAnchor.constraint(equalToConstant: 18),
+            badgeLabel.heightAnchor.constraint(equalToConstant: 18),
         ])
     }
 
@@ -1186,7 +1274,14 @@ private final class StatusTileCell: UICollectionViewCell {
         }
     }
 
-    func configure(item: StatusTileItem, dark: Bool) {
+    func configure(item: StatusTileItem, dark: Bool, editMode: Bool = false) {
+        badgeLabel.isHidden = !editMode
+        if editMode {
+            badgeLabel.text = item.hiddenByUser ? "+" : "−"
+            badgeLabel.backgroundColor = item.hiddenByUser ? UIColor.systemGreen : UIColor.systemRed
+            badgeLabel.textColor = .white
+        }
+        contentView.alpha = (editMode && item.hiddenByUser) ? 0.45 : 1
         let theme = KeyStyle.theme(dark)
         let fg = item.active ? theme.genericActiveForeground : theme.keyText
         let bg = item.active ? theme.genericActiveBackground : theme.keyBackground

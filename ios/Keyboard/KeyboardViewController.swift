@@ -1492,7 +1492,9 @@ final class KeyboardViewController: UIInputViewController,
             asciiPunct: s.rimeAsciiPunct,
             searchSingleChar: s.rimeSearchSingleChar,
             schema: activeSchema,
-            savedOrder: s.statusAreaOrder
+            savedOrder: s.statusAreaOrder,
+            hiddenKeys: Set(s.statusAreaHidden),
+            includeHidden: statusPanel.isEditMode
         )
         statusPanel.update(items: items, currentSchema: activeSchema)
     }
@@ -2875,7 +2877,7 @@ final class KeyboardViewController: UIInputViewController,
             dismissKeyboard()
         case .settings:
             if !openHostApp(route: "settings") {
-                candidateBar.showToast("请在 Ifboard 主 App 中打开设置")
+                candidateBar.showToast("请在 樱键盘主 App 中打开设置")
             }
         case .none:
             break
@@ -2917,7 +2919,7 @@ final class KeyboardViewController: UIInputViewController,
             setClipboardPanelOpen(!isClipboardPanelOpen)
         case .settings:
             if !openHostApp(route: "settings") {
-                candidateBar.showToast("请在 Ifboard 主 App 中打开设置")
+                candidateBar.showToast("请在 樱键盘主 App 中打开设置")
             }
         }
     }
@@ -3461,7 +3463,7 @@ final class KeyboardViewController: UIInputViewController,
             setEmojiPanelOpen(!isEmojiPanelOpen, mode: savedMode)
         case .settings:
             if !openHostApp(route: "settings") {
-                candidateBar.showToast("请在 Ifboard 主 App 中打开设置")
+                candidateBar.showToast("请在 樱键盘主 App 中打开设置")
             }
         }
     }
@@ -3945,9 +3947,9 @@ final class KeyboardViewController: UIInputViewController,
             } else if !hasFullAccess {
                 candidateBar.showToast("请开启「允许完全访问」以打开传输文件")
             } else if openHostApp(route: "transfer") {
-                candidateBar.showToast("正在打开 Ifboard 传输文件…")
+                candidateBar.showToast("正在打开樱键盘传输文件…")
             } else {
-                candidateBar.showToast("无法直接跳转，请手动打开 Ifboard 主 App → 传输文件")
+                candidateBar.showToast("无法直接跳转，请手动打开 樱键盘主 App → 传输文件")
             }
 
         case .traditionalization:
@@ -4005,7 +4007,7 @@ final class KeyboardViewController: UIInputViewController,
 
         case .inputMethod:
             if !openHostApp(route: "settings") {
-                candidateBar.showToast("请在 Ifboard 主 App 中打开输入法设置")
+                candidateBar.showToast("请在 樱键盘主 App 中打开输入法设置")
             }
 
         case .reloadConfig:
@@ -4023,7 +4025,7 @@ final class KeyboardViewController: UIInputViewController,
 
         case .virtualKeyboard:
             if !openHostApp(route: "keyboard") {
-                candidateBar.showToast("请在 Ifboard 主 App 中打开虚拟键盘设置")
+                candidateBar.showToast("请在 樱键盘主 App 中打开虚拟键盘设置")
             }
 
         case .schema:
@@ -4036,6 +4038,17 @@ final class KeyboardViewController: UIInputViewController,
         case .resizeKeyboard:
             closeAllOverlayPanels(animated: false)
             showResizeOverlay()
+
+        case .emojiPanel:
+            setEmojiPanelOpen(true)
+
+        case .clipboard:
+            setClipboardPanelOpen(true)
+
+        case .settings:
+            if !openHostApp(route: "settings") {
+                candidateBar.showToast("请在樱键盘主 App 中打开设置")
+            }
         }
     }
 
@@ -4118,6 +4131,22 @@ final class KeyboardViewController: UIInputViewController,
 
     func statusPanel(_ panel: StatusPanelView, didReorderKeys keys: [String]) {
         SharedSettings.shared.statusAreaOrder = keys
+    }
+
+    func statusPanel(_ panel: StatusPanelView, didToggleTileVisibility kind: StatusTileItem.Kind) {
+        triggerKeyPressFeedback()
+        var hidden = SharedSettings.shared.statusAreaHidden
+        if let idx = hidden.firstIndex(of: kind.rawValue) {
+            hidden.remove(at: idx)
+        } else {
+            hidden.append(kind.rawValue)
+        }
+        SharedSettings.shared.statusAreaHidden = hidden
+        refreshStatusPanelItems()
+    }
+
+    func statusPanelDidToggleEditMode(_ panel: StatusPanelView) {
+        refreshStatusPanelItems()
     }
 
     func statusPanelDidTriggerHaptic(_ panel: StatusPanelView) {

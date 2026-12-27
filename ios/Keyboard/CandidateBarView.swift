@@ -418,17 +418,7 @@ final class CandidateBarView: UIView, UICollectionViewDataSource, UICollectionVi
         buttonsStack.translatesAutoresizingMaskIntoConstraints = false
         idleBarView.addSubview(buttonsStack)
 
-        // 简化版工具栏：只留表情与设置
-        let toolPairs: [(ToolCircleButton, String, Selector)] = [
-            (emojiButton, "表情", #selector(handleEmojiTap)),
-            (settingsButton, "设置", #selector(handleSettingsTap)),
-        ]
-        for (btn, label, action) in toolPairs {
-            btn.accessibilityLabel = label
-            btn.addTarget(self, action: action, for: .touchUpInside)
-            btn.widthAnchor.constraint(equalToConstant: 44).isActive = true
-            buttonsStack.addArrangedSubview(btn)
-        }
+        // 工具栏只留第一个入口图标（menuButton），点开工具面板自定义添加工具
         let toolbarSpacer = UIView()
         toolbarSpacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
         buttonsStack.insertArrangedSubview(toolbarSpacer, at: 0)
@@ -1084,7 +1074,8 @@ final class CandidateBarView: UIView, UICollectionViewDataSource, UICollectionVi
     // MARK: 事件转发
 
     @objc private func handleExpandTap() {
-        delegate?.candidateBarDidToggleExpand(self)
+        // 右上角箭头：点一下直接收起键盘
+        delegate?.candidateBarDidTapDismissKeyboard(self)
     }
 
     @objc private func handleModeTap() {

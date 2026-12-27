@@ -121,9 +121,9 @@ struct InputSchemaSettingsView: View {
                         .font(.title3)
                         .foregroundStyle(isKeyboardEnabled ? AppTheme.sage : AppTheme.brand)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(isKeyboardEnabled ? "Ifboard 键盘已启用" : "尚未启用 Ifboard 键盘")
+                        Text(isKeyboardEnabled ? "樱键盘已启用" : "尚未启用樱键盘")
                             .font(.subheadline.weight(.semibold))
-                        Text(isKeyboardEnabled ? "长按键盘左下角地球键可切换至 Ifboard。" : "按下方步骤在系统设置中开启后即可使用。")
+                        Text(isKeyboardEnabled ? "长按键盘左下角地球键可切换至樱键盘。" : "按下方步骤在系统设置中开启后即可使用。")
                             .font(.caption)
                             .foregroundStyle(Color.secondary)
                     }
@@ -131,9 +131,9 @@ struct InputSchemaSettingsView: View {
                 .settingAnchor("enableKeyboard", highlightedId: highlightedId)
 
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("1. 打开「设置 → 通用 → 键盘 → 键盘 → 添加新键盘」，选择 Ifboard。")
+                    Text("1. 打开「设置 → 通用 → 键盘 → 键盘 → 添加新键盘」，选择樱键盘。")
                         .font(.subheadline)
-                    Text("2. 点进 Ifboard，打开「允许完全访问」（触感反馈、跳转设置、多设备同步需要）。")
+                    Text("2. 点进樱键盘，打开「允许完全访问」（触感反馈、跳转设置、多设备同步需要）。")
                         .font(.subheadline)
                 }
                 .warmCardRow()
@@ -1955,12 +1955,12 @@ struct AboutSettingsView: View {
                 HStack(spacing: 14) {
                     IfboardLogoBadge(size: 56)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Ifboard for iOS")
+                        Text("樱键盘")
                             .font(.title3.weight(.semibold))
                         Text("版本 \(shortVersion)（Build \(buildVersion)）")
                             .font(.system(.caption, design: .monospaced))
                             .foregroundStyle(Color.secondary)
-                        Text("支持全拼、多种双拼、滑行输入与跨设备加密同步。")
+                        Text("支持全拼、多种双拼、滑行输入与跨设备加密同步。\n基于开源项目 Ifboard（github.com/Wlaina/Ifboard）二次开发，遵循原项目 LICENSE。")
                             .font(.caption)
                             .foregroundStyle(Color.secondary)
                             .fixedSize(horizontal: false, vertical: true)

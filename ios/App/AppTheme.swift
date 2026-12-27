@@ -59,7 +59,7 @@ enum KeyboardEnableStatus {
     }
 }
 
-/// 与 Windows 侧边栏一致的暖橙渐变「If」应用徽章
+/// 樱键盘徽章：粉色渐变底 + 樱花
 struct IfboardLogoBadge: View {
     var size: CGFloat = 44
 
@@ -69,28 +69,15 @@ struct IfboardLogoBadge: View {
                 .fill(
                     LinearGradient(
                         colors: [
-                            Color(red: 0x4D / 255.0, green: 0x84 / 255.0, blue: 0xFF / 255.0),
-                            Color(red: 0x24 / 255.0, green: 0x56 / 255.0, blue: 0xCC / 255.0),
+                            Color(red: 0xFF / 255.0, green: 0xC7 / 255.0, blue: 0xD6 / 255.0),
+                            Color(red: 0xF7 / 255.0, green: 0x8F / 255.0, blue: 0xB0 / 255.0),
                         ],
                         startPoint: .top,
                         endPoint: .bottom
                     )
                 )
-            RoundedRectangle(cornerRadius: size * 0.18, style: .continuous)
-                .fill(Color.white)
-                .padding(size * 0.14)
-                .overlay(alignment: .center) {
-                    Text("If")
-                        .font(.system(size: size * 0.42, weight: .bold, design: .serif))
-                        .foregroundStyle(Color(red: 0x24 / 255.0, green: 0x56 / 255.0, blue: 0xCC / 255.0))
-                        .offset(x: -size * 0.02, y: -size * 0.02)
-                }
-                .overlay(alignment: .topTrailing) {
-                    Circle()
-                        .fill(Color(red: 0x2F / 255.0, green: 0x6B / 255.0, blue: 0xFF / 255.0))
-                        .frame(width: size * 0.12, height: size * 0.12)
-                        .padding(size * 0.22)
-                }
+            Text("🌸")
+                .font(.system(size: size * 0.62))
         }
         .frame(width: size, height: size)
     }

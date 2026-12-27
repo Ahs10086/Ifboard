@@ -323,6 +323,7 @@ final class SharedSettings {
         static let themeCustomSeed = "ifboard.theme.custom_seed"
 
         static let statusAreaOrder = "ifboard.status_area.order"
+        static let statusAreaHidden = "ifboard.status_area.hidden"
         static let clipboardSuggestionEnabled = "ifboard.clip.suggestion_enabled"
         static let defaultEmojiSkinTone = "ifboard.emoji.default_skin_tone"
         static let recentEmojis = "ifboard.picker.recent_emoji"
@@ -1151,6 +1152,12 @@ final class SharedSettings {
     var statusAreaOrder: [String] {
         get { defaults.stringArray(forKey: Key.statusAreaOrder) ?? [] }
         set { defaults.set(newValue, forKey: Key.statusAreaOrder) }
+    }
+
+    /// 工具面板里被用户移除（隐藏）的工具
+    var statusAreaHidden: [String] {
+        get { defaults.stringArray(forKey: Key.statusAreaHidden) ?? [] }
+        set { defaults.set(newValue, forKey: Key.statusAreaHidden) }
     }
 
     // MARK: 剪贴板与同步配置

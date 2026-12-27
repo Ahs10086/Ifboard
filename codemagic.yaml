@@ -8,12 +8,9 @@ workflows:
       vars:
         HOMEBREW_NO_INSTALL_CLEANUP: "1"
     scripts:
-      - name: Prepare librime and icon
+      - name: Prepare librime
         script: |
           bash ios/scripts/prepare-rime.sh
-          brew install librsvg
-          python3 ios/scripts/android-icon-to-svg.py app/src/main/res ios/build-icon.svg
-          rsvg-convert -w 1024 -h 1024 -b '#D97757' ios/build-icon.svg -o ios/App/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png
       - name: Install XcodeGen and generate project
         script: |
           brew install xcodegen

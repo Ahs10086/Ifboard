@@ -185,7 +185,7 @@ struct ContentView: View {
         }
         .listStyle(.insetGrouped)
         .warmFormStyle(applyPadMaxWidth: false)
-        .navigationTitle("Ifboard")
+        .navigationTitle("樱键盘")
         .searchable(
             text: $searchText,
             placement: .navigationBarDrawer(displayMode: .always),
@@ -212,7 +212,7 @@ struct ContentView: View {
         }
         .listStyle(.insetGrouped)
         .warmFormStyle(applyPadMaxWidth: false)
-        .navigationTitle("Ifboard")
+        .navigationTitle("樱键盘")
         .searchable(
             text: $searchText,
             placement: .navigationBarDrawer(displayMode: .always),
@@ -442,7 +442,7 @@ struct ContentView: View {
                 IfboardLogoBadge(size: 42)
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
-                        Text("Ifboard")
+                        Text("樱键盘")
                             .font(.subheadline.weight(.semibold))
                         StatusPillBadge(
                             text: store.schema.statusLabel,
