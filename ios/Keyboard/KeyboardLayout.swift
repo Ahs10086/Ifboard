@@ -190,7 +190,7 @@ enum KeyboardLayout {
         customLetterRows: [[(letter: String, swipe: String)]]? = nil,
         useSemicolonOnL: Bool = false,
         splitGapRatio: CGFloat = 0,
-        metrics: KeyboardMetrics = KeyboardLayoutMetrics.metrics(isLandscape: false, heightScalePercent: 100)
+        metrics: KeyboardMetrics = KeyboardLayoutMetrics.metrics(isLandscape: false, heightScalePercent: 95)
     ) -> [Key] {
         guard width > 0 else { return [] }
         let isSplit = (splitGapRatio > 0.01) && (width >= minimumWidthForSplit)
@@ -500,7 +500,7 @@ enum KeyboardLayout {
         width: CGFloat,
         top: CGFloat,
         splitGapRatio: CGFloat = 0,
-        metrics: KeyboardMetrics = KeyboardLayoutMetrics.metrics(isLandscape: false, heightScalePercent: 100)
+        metrics: KeyboardMetrics = KeyboardLayoutMetrics.metrics(isLandscape: false, heightScalePercent: 95)
     ) -> CGRect {
         guard width > 0 else { return .zero }
         let isSplit = (splitGapRatio > 0.01) && (width >= minimumWidthForSplit)

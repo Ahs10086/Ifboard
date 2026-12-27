@@ -1079,13 +1079,18 @@ final class StatusPanelView: UIView, UICollectionViewDataSource, UICollectionVie
         }
 
         guard !savedOrder.isEmpty else { return defaults }
-        var rank: [String: Int] = [:]
+        var rank: [String: Double] = [:]
         for (i, k) in savedOrder.enumerated() {
-            rank[k] = i
+            rank[k] = Double(i)
+        }
+        // 新增磁贴不在旧排序里时不要沉底：紧跟「单手模式」之后，旧用户第一屏就能看到「调节大小」
+        if rank[StatusTileItem.Kind.resizeKeyboard.rawValue] == nil {
+            rank[StatusTileItem.Kind.resizeKeyboard.rawValue] =
+                (rank[StatusTileItem.Kind.oneHanded.rawValue] ?? -1) + 0.5
         }
         return defaults.enumerated().sorted { a, b in
-            let ra = rank[a.element.orderKey] ?? Int.max
-            let rb = rank[b.element.orderKey] ?? Int.max
+            let ra = rank[a.element.orderKey] ?? Double.greatestFiniteMagnitude
+            let rb = rank[b.element.orderKey] ?? Double.greatestFiniteMagnitude
             if ra != rb { return ra < rb }
             return a.offset < b.offset
         }.map { $0.element }

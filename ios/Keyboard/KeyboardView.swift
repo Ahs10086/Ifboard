@@ -259,7 +259,7 @@ final class KeyboardView: UIView {
             }
         }
     }
-    var layoutMetrics: KeyboardMetrics = KeyboardLayoutMetrics.metrics(isLandscape: false, heightScalePercent: 100) {
+    var layoutMetrics: KeyboardMetrics = KeyboardLayoutMetrics.metrics(isLandscape: false, heightScalePercent: 95) {
         didSet {
             guard oldValue != layoutMetrics else { return }
             // 度量变化时视图尺寸通常也要跟着变（翻译栏开关、横竖屏）：推迟到下一次 layoutSubviews 拿到新尺寸后只排一次，
