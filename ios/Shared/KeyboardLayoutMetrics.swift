@@ -48,12 +48,12 @@ public enum KeyboardLayoutMetrics {
     public static let composingCandidateBarHeight: CGFloat = 44
     /// 兼容旧引用
     public static let candidateBarHeight: CGFloat = idleCandidateBarHeight
-    public static let portraitRowHeight: CGFloat = 42
-    public static let portraitRowGap: CGFloat = 12
+    public static let portraitRowHeight: CGFloat = 46
+    public static let portraitRowGap: CGFloat = 9
     public static let landscapeRowHeight: CGFloat = 36
     public static let landscapeRowGap: CGFloat = 5
-    public static let keyGap: CGFloat = 6
-    public static let sideInset: CGFloat = 4
+    public static let keyGap: CGFloat = 5
+    public static let sideInset: CGFloat = 3
     public static let topInset: CGFloat = 4
     public static let bottomInset: CGFloat = 4
     public static let numberRowGap: CGFloat = 4.8

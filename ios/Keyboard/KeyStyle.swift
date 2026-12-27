@@ -223,8 +223,8 @@ enum KeyStyle {
     }
 
     // ---- 安卓对齐的字体（Google Sans Regular，首次访问后全局常驻缓存，避免每帧查表） ----
-    static let letterFont: UIFont = UIFont.systemFont(ofSize: 22, weight: .regular)
-    static let uppercaseLetterFont: UIFont = UIFont.systemFont(ofSize: 20, weight: .regular)
+    static let letterFont: UIFont = UIFont.systemFont(ofSize: 24, weight: .medium)
+    static let uppercaseLetterFont: UIFont = UIFont.systemFont(ofSize: 22, weight: .medium)
     static let topRowHintFont: UIFont = GboardFont.font(ofSize: 10.5)
     static let actionHintFont: UIFont = GboardFont.font(ofSize: 8.5)
     static let symbolFont: UIFont = GboardFont.font(ofSize: 26)
