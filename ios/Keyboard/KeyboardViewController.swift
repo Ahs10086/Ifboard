@@ -124,6 +124,10 @@ final class KeyboardViewController: UIInputViewController,
     private var contentBottomConstraint: NSLayoutConstraint?
     private var contentLeadingConstraint: NSLayoutConstraint?
     private var contentTrailingConstraint: NSLayoutConstraint?
+    /// 单手宽度约束（82% 比例 + constant 微调实现联合校验后的内容宽）
+    private var contentWidthConstraint: NSLayoutConstraint?
+    /// 上次联合校验时的容器宽度：横竖屏/分屏宽度变化时重新校验边距组合
+    private var lastValidatedContainerWidth: CGFloat = 0
     // 拖动调节大小覆盖层（照豆包：拖上边改高度、拖左右边改宽度、中间圆盘移动、左重置右确定）
     private let resizeOverlay = UIView()
     private let resizeHintLabel = UILabel()
@@ -302,14 +306,10 @@ final class KeyboardViewController: UIInputViewController,
         contentLeadingConstraint = lead
         contentTrailingConstraint = trail
         contentFullConstraints = [lead, trail]
-        contentLeftConstraints = [
-            lead,
-            contentContainer.widthAnchor.constraint(equalTo: backdropHost.widthAnchor, multiplier: OneHandedSideRailView.keyboardWidthRatio),
-        ]
-        contentRightConstraints = [
-            trail,
-            contentContainer.widthAnchor.constraint(equalTo: backdropHost.widthAnchor, multiplier: OneHandedSideRailView.keyboardWidthRatio),
-        ]
+        let widthC = contentContainer.widthAnchor.constraint(equalTo: backdropHost.widthAnchor, multiplier: OneHandedSideRailView.keyboardWidthRatio)
+        contentWidthConstraint = widthC
+        contentLeftConstraints = [lead, widthC]
+        contentRightConstraints = [trail, widthC]
 
         NSLayoutConstraint.activate([
             translatePanel.leadingAnchor.constraint(equalTo: view.leadingAnchor),
@@ -539,6 +539,11 @@ final class KeyboardViewController: UIInputViewController,
         super.viewDidLayoutSubviews()
         disableSystemEdgeTouchDelay()
         updateKeyboardMetricsIfNeeded()
+        // 横竖屏/分屏宽度变化后重新校验边距组合（防旧组合在新宽度下挤爆键区）
+        let w = backdropHost.bounds.width
+        if w > 0, abs(w - lastValidatedContainerWidth) > 0.5 {
+            applyOneHandedLayout(SharedSettings.shared.oneHandedMode, animated: false)
+        }
     }
 
     /// 第一帧前估计是否用横屏度量（此时视图还没有宽度）：规则与 isLandscapeLayout 一致（宽 > 520 或横屏）
@@ -553,8 +558,10 @@ final class KeyboardViewController: UIInputViewController,
         coordinator.animate(alongsideTransition: { [weak self] _ in
             self?.updateKeyboardMetricsIfNeeded(explicitWidth: size.width)
         }, completion: { [weak self] _ in
-            self?.updateKeyboardMetricsIfNeeded()
-            self?.keyboard.relayout()
+            guard let self else { return }
+            self.updateKeyboardMetricsIfNeeded()
+            self.applyOneHandedLayout(SharedSettings.shared.oneHandedMode, animated: false)
+            self.keyboard.relayout()
         })
     }
 
@@ -636,6 +643,7 @@ final class KeyboardViewController: UIInputViewController,
         super.traitCollectionDidChange(previous)
         updateAppearance()
         updateKeyboardMetricsIfNeeded()
+        applyOneHandedLayout(SharedSettings.shared.oneHandedMode, animated: false)
     }
 
     override func textDidChange(_ textInput: UITextInput?) {
@@ -808,8 +816,24 @@ final class KeyboardViewController: UIInputViewController,
         let s = SharedSettings.shared
         let top = isResizeOverlayActive ? resizePreviewTop : s.kbInsetTop
         let bottom = isResizeOverlayActive ? resizePreviewBottom : s.kbInsetBottom
-        let delta = Int((Double(top + bottom) / 3.0).rounded())
-        return min(160, max(60, sessionHeightScalePercent + delta))
+        let form = metricsForm()
+        let screen = UIScreen.main.bounds
+        let screenHeight = form.landscape ? min(screen.width, screen.height) : max(screen.width, screen.height)
+        return KeyboardLayoutMetrics.validatedHeightScalePercent(
+            baseScalePercent: sessionHeightScalePercent,
+            topInset: top, bottomInset: bottom,
+            isLandscape: form.landscape, screenHeight: screenHeight, isPad: form.pad
+        )
+    }
+
+    /// 左右边距联合校验（最小内容宽保护）：预览/保存/套用共用，左边距 150 单独可用、组合过窄先收右边距
+    private func validatedPreviewInsets(mode: OneHandedMode) -> (left: Int, right: Int, contentWidth: CGFloat) {
+        let w = backdropHost.bounds.width > 0 ? backdropHost.bounds.width : view.bounds.width
+        let dock = mode == .left ? -1 : (mode == .right ? 1 : 0)
+        return KeyboardLayoutMetrics.validatedHorizontalInsets(
+            containerWidth: w, left: resizePreviewLeft, right: resizePreviewRight,
+            oneHandedDock: dock, oneHandedRatio: OneHandedSideRailView.keyboardWidthRatio
+        )
     }
 
     private func updateKeyboardMetricsIfNeeded(explicitWidth: CGFloat? = nil) {
@@ -1016,6 +1040,9 @@ final class KeyboardViewController: UIInputViewController,
             default:
                 break
             }
+            let v = validatedPreviewInsets(mode: s.oneHandedMode)
+            resizePreviewLeft = v.left
+            resizePreviewRight = v.right
             refreshResizeHint()
             view.layoutIfNeeded()
         case .ended, .cancelled:
@@ -1041,6 +1068,9 @@ final class KeyboardViewController: UIInputViewController,
 
     @objc private func handleResizeConfirm() {
         let s = SharedSettings.shared
+        let v = validatedPreviewInsets(mode: s.oneHandedMode)
+        resizePreviewLeft = v.left
+        resizePreviewRight = v.right
         s.keyboardHeightScalePercent = sessionHeightScalePercent
         s.kbInsetTop = resizePreviewTop
         s.kbInsetBottom = resizePreviewBottom
@@ -1059,14 +1089,28 @@ final class KeyboardViewController: UIInputViewController,
         oneHandedSideRail.isHidden = true
         contentTopConstraint?.constant = 0
         contentBottomConstraint?.constant = 0
-        contentLeadingConstraint?.constant = CGFloat(insets[2])
-        contentTrailingConstraint?.constant = -CGFloat(insets[3])
-        guard appliedOneHandedMode != mode || appliedInsets != insets else {
+        // 联合校验：组合过窄先收右边距（保左边距150单手右移）；单手内容宽动态收防溢出
+        let containerW = backdropHost.bounds.width > 0 ? backdropHost.bounds.width : view.bounds.width
+        let dock = mode == .left ? -1 : (mode == .right ? 1 : 0)
+        let v = KeyboardLayoutMetrics.validatedHorizontalInsets(
+            containerWidth: containerW, left: insets[2], right: insets[3],
+            oneHandedDock: dock, oneHandedRatio: OneHandedSideRailView.keyboardWidthRatio
+        )
+        if containerW > 0 { lastValidatedContainerWidth = containerW }
+        contentLeadingConstraint?.constant = CGFloat(v.left)
+        contentTrailingConstraint?.constant = -CGFloat(v.right)
+        if mode != .off, containerW > 0, v.contentWidth > 0 {
+            contentWidthConstraint?.constant = v.contentWidth - containerW * OneHandedSideRailView.keyboardWidthRatio
+        } else {
+            contentWidthConstraint?.constant = 0
+        }
+        let signature = [insets[0], insets[1], v.left, v.right, Int(containerW.rounded())]
+        guard appliedOneHandedMode != mode || appliedInsets != signature else {
             backdropHost.layoutIfNeeded()
             return
         }
         appliedOneHandedMode = mode
-        appliedInsets = insets
+        appliedInsets = signature
         keyboard.cancelAllInteractions()
 
         NSLayoutConstraint.deactivate(contentFullConstraints)

@@ -140,4 +140,43 @@ final class KeyboardLayoutMetricsTests: XCTestCase {
             }
         }
     }
+
+    func testInsetJointValidation() {
+        // 左边距 150 单独可用（单手右移），不被最小宽度保护挡住
+        var v = KeyboardLayoutMetrics.validatedHorizontalInsets(containerWidth: 402, left: 150, right: 4)
+        XCTAssertEqual(v.left, 150); XCTAssertEqual(v.right, 4); XCTAssertEqual(v.contentWidth, 248)
+        v = KeyboardLayoutMetrics.validatedHorizontalInsets(containerWidth: 375, left: 150, right: 0)
+        XCTAssertEqual(v.left, 150); XCTAssertEqual(v.contentWidth, 225)
+        // 左右拉满组合过窄：先收右边距，保左边距，内容宽不低于 220
+        v = KeyboardLayoutMetrics.validatedHorizontalInsets(containerWidth: 402, left: 150, right: 120)
+        XCTAssertEqual(v.left, 150); XCTAssertEqual(v.contentWidth, 220); XCTAssertEqual(v.right, 32)
+        // 负边距变宽不误伤
+        v = KeyboardLayoutMetrics.validatedHorizontalInsets(containerWidth: 402, left: -20, right: -20)
+        XCTAssertEqual(v.contentWidth, 442)
+        // 单手靠左 + 左边距 150：内容宽动态收，不溢出且不低于下限
+        v = KeyboardLayoutMetrics.validatedHorizontalInsets(containerWidth: 402, left: 150, right: 0, oneHandedDock: -1)
+        XCTAssertEqual(v.left, 150); XCTAssertEqual(v.contentWidth, 252)
+        // 单手靠右 + 右边距 120
+        v = KeyboardLayoutMetrics.validatedHorizontalInsets(containerWidth: 375, left: 0, right: 120, oneHandedDock: 1)
+        XCTAssertEqual(v.right, 120); XCTAssertEqual(v.contentWidth, 255)
+        // 窄容器停靠边距挤破下限时收边距
+        v = KeyboardLayoutMetrics.validatedHorizontalInsets(containerWidth: 320, left: 150, right: 0, oneHandedDock: -1)
+        XCTAssertEqual(v.left, 100); XCTAssertEqual(v.contentWidth, 220)
+        // 横屏宽容器组合不收
+        v = KeyboardLayoutMetrics.validatedHorizontalInsets(containerWidth: 874, left: 150, right: 120)
+        XCTAssertEqual(v.left, 150); XCTAssertEqual(v.right, 120)
+    }
+
+    func testHeightJointValidation() {
+        // 上下边距折算 + 夹 60–160
+        XCTAssertEqual(KeyboardLayoutMetrics.validatedHeightScalePercent(baseScalePercent: 100, topInset: 60, bottomInset: 60, isLandscape: false, screenHeight: 874), 140)
+        XCTAssertEqual(KeyboardLayoutMetrics.validatedHeightScalePercent(baseScalePercent: 160, topInset: 60, bottomInset: 60, isLandscape: false, screenHeight: 874), 160)
+        XCTAssertEqual(KeyboardLayoutMetrics.validatedHeightScalePercent(baseScalePercent: 60, topInset: -60, bottomInset: -80, isLandscape: false, screenHeight: 874), 60)
+        // 横屏拉满按 62% 屏高封顶，总高不溢出
+        let land = KeyboardLayoutMetrics.validatedHeightScalePercent(baseScalePercent: 160, topInset: 60, bottomInset: 60, isLandscape: true, screenHeight: 402)
+        XCTAssertLessThan(land, 160)
+        XCTAssertLessThanOrEqual(KeyboardLayoutMetrics.metrics(isLandscape: true, heightScalePercent: land).totalHeight, 402 * 0.62 + 1)
+        // 竖屏正常档不误封
+        XCTAssertEqual(KeyboardLayoutMetrics.validatedHeightScalePercent(baseScalePercent: 98, topInset: 0, bottomInset: 0, isLandscape: false, screenHeight: 874), 98)
+    }
 }

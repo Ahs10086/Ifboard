@@ -486,7 +486,7 @@ struct ContentView: View {
                 }
                 Slider(value: $store.keyboardHeightScalePercent, in: 60...160, step: 1)
                     .tint(AppTheme.brand)
-                Text("默认 100%，60%–160% 自由调；也可在键盘工具栏点「调节大小」拖动。上下边距负数变矮，左右边距负数变宽。")
+                Text("默认 100%，60%–160% 自由调；也可在键盘工具栏点「调节大小」拖动。上下边距负数变矮，左右边距负数变宽；左右组合太窄时自动收右边距保键区可用。")
                     .font(.caption)
                     .foregroundStyle(Color.secondary)
             }

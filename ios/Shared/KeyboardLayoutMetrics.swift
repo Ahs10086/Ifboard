@@ -127,6 +127,82 @@ public enum KeyboardLayoutMetrics {
         return m
     }
 
+
+    // MARK: 边距联合校验（GPT 审核：防左右组合把键区挤到不可用、上下+高度溢出）
+
+    /// 键区最小可用宽度：左边距 150 单独用（单手右移）在 375pt 屏上还剩 225pt，不挡；
+    /// 左右一起拉满时按此下限收右边距（优先保留左边距的单手右移意图）。
+    public static let minimumContentWidth: CGFloat = 220
+
+    public struct ValidatedInsets: Equatable {
+        public let top: Int
+        public let bottom: Int
+        public let left: Int
+        public let right: Int
+        /// 校验后的键区内容宽度（容器宽未知时为 0，调用方拿到宽度后须重新校验）
+        public let contentWidth: CGFloat
+    }
+
+    /// 左右边距联合校验。oneHandedDock: -1 靠左单手 / 0 关闭 / 1 靠右单手。
+    /// 单手时内容宽 = min(82% 容器宽, 容器宽 - 停靠侧边距)，且不低于最小可用宽度；
+    /// 停靠侧边距大到挤破下限时收边距本身，避免约束冲突溢出。
+    public static func validatedHorizontalInsets(
+        containerWidth: CGFloat,
+        left: Int,
+        right: Int,
+        oneHandedDock: Int = 0,
+        oneHandedRatio: CGFloat = 0.82
+    ) -> (left: Int, right: Int, contentWidth: CGFloat) {
+        var l = min(150, max(-20, left))
+        var r = min(120, max(-20, right))
+        guard containerWidth > 0 else { return (l, r, 0) }
+        let minW = min(minimumContentWidth, containerWidth)
+        if oneHandedDock != 0 {
+            let dockInset = oneHandedDock < 0 ? l : r
+            let maxDock = Int((containerWidth - minW).rounded(.down))
+            let clampedDock = min(dockInset, maxDock)
+            if oneHandedDock < 0 { l = clampedDock } else { r = clampedDock }
+            let desired = containerWidth * oneHandedRatio
+            let available = containerWidth - CGFloat(clampedDock)
+            return (l, r, max(minW, min(desired, available)))
+        }
+        let maxSum = Int((containerWidth - minW).rounded(.down))
+        var excess = (l + r) - maxSum
+        if excess > 0 {
+            // 先收右边距正数部分，保住左边距（单手右移）；还不够再收左边距
+            let cutRight = min(excess, max(0, r))
+            r -= cutRight; excess -= cutRight
+            if excess > 0 { l -= min(excess, max(0, l)) }
+        }
+        return (l, r, containerWidth - CGFloat(l + r))
+    }
+
+    /// 上下边距与高度缩放联合校验：边距折算进缩放后夹 60–160%，
+    /// 再按屏幕高度封顶总高（竖屏 ≤48% 屏高、横屏 ≤62% 屏高），防横屏拉满遮住输入框。
+    public static func validatedHeightScalePercent(
+        baseScalePercent: Int,
+        topInset: Int,
+        bottomInset: Int,
+        isLandscape: Bool,
+        screenHeight: CGFloat,
+        isPad: Bool = false
+    ) -> Int {
+        let top = min(60, max(-60, topInset))
+        let bottom = min(60, max(-80, bottomInset))
+        let delta = Int((Double(top + bottom) / 3.0).rounded())
+        var scale = min(160, max(60, baseScalePercent + delta))
+        guard screenHeight > 0, !isPad else { return scale }
+        let maxTotal = screenHeight * (isLandscape ? 0.62 : 0.48)
+        let total = metrics(isLandscape: isLandscape, heightScalePercent: scale).totalHeight
+        if total > maxTotal {
+            // 总高 = 候选栏+上下内边距(52) + 键区×scale/100，反解 scale 上限
+            let baseKeyArea = metrics(isLandscape: isLandscape, heightScalePercent: 100).keyAreaTotalHeight
+            let cap = Int(((maxTotal - 52) * 100 / baseKeyArea).rounded(.down))
+            scale = min(scale, max(60, cap))
+        }
+        return scale
+    }
+
     /// 气泡定位结果（保证完全落在容器边界内，四边绝不裁切）
     public struct PopupPlacement: Equatable {
         public let frame: CGRect
