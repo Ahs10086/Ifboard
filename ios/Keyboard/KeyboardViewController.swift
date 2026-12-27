@@ -129,6 +129,12 @@ final class KeyboardViewController: UIInputViewController,
     private var resizeStartScale = 95
     private var resizeStartLeft = 0
     private var resizeStartRight = 0
+    /// 拖动调节的预览边距：拖动/重置只改这里实时预览，点「确定」才写 SharedSettings（与高度一致）
+    private var resizePreviewTop = 0
+    private var resizePreviewBottom = 0
+    private var resizePreviewLeft = 0
+    private var resizePreviewRight = 0
+    private var isResizeOverlayActive: Bool { !resizeOverlay.isHidden }
     private var lastShiftTap = Date.distantPast
     private var shiftStateBeforeLastTap: ShiftState = .off
     private lazy var haptic = UIImpactFeedbackGenerator(style: .light)
@@ -432,7 +438,7 @@ final class KeyboardViewController: UIInputViewController,
         inputUndoManager.reset()
         passwordNumberRowCollapsed = false
         closeAllOverlayPanels(animated: false)
-        resizeOverlay.isHidden = true
+        hideResizeOverlay()
         setTranslatePanelOpen(false, commitExisting: false, animated: false)
         clipboardPanelIfLoaded?.hasFullAccess = hasFullAccess
         translatePanel.hasFullAccess = hasFullAccess
@@ -563,6 +569,7 @@ final class KeyboardViewController: UIInputViewController,
         dismissCandidateForgetOverlay(animated: false)
         setTranslatePanelOpen(false, commitExisting: true, animated: false)
         closeAllOverlayPanels(animated: false)
+        hideResizeOverlay()
         autoSpaceEngine.reset()
         englishAssist.reset()
         clearEnglishSuggestions()
@@ -795,7 +802,9 @@ final class KeyboardViewController: UIInputViewController,
     /// 上下边距直接折算进高度缩放（每 3pt 约 1%）：负数真变矮、正数真变高，键区跟着缩放而不是被裁切
     private func effectiveHeightScalePercent() -> Int {
         let s = SharedSettings.shared
-        let delta = Int((Double(s.kbInsetTop + s.kbInsetBottom) / 3.0).rounded())
+        let top = isResizeOverlayActive ? resizePreviewTop : s.kbInsetTop
+        let bottom = isResizeOverlayActive ? resizePreviewBottom : s.kbInsetBottom
+        let delta = Int((Double(top + bottom) / 3.0).rounded())
         return min(160, max(60, sessionHeightScalePercent + delta))
     }
 
@@ -937,16 +946,29 @@ final class KeyboardViewController: UIInputViewController,
     }
 
     private func refreshResizeHint() {
-        let s = SharedSettings.shared
-        resizeHintLabel.text = "高度 \(effectiveHeightScalePercent())% · 左边距 \(s.kbInsetLeft) · 右边距 \(s.kbInsetRight)"
+        resizeHintLabel.text = "高度 \(effectiveHeightScalePercent())% · 左边距 \(resizePreviewLeft) · 右边距 \(resizePreviewRight)"
     }
 
     private func showResizeOverlay() {
+        let s = SharedSettings.shared
         keyboard.cancelAllInteractions()
+        sessionHeightScalePercent = s.keyboardHeightScalePercent
+        resizePreviewTop = s.kbInsetTop
+        resizePreviewBottom = s.kbInsetBottom
+        resizePreviewLeft = s.kbInsetLeft
+        resizePreviewRight = s.kbInsetRight
         contentContainer.isUserInteractionEnabled = false
-        refreshResizeHint()
         resizeOverlay.isHidden = false
+        refreshResizeHint()
         view.bringSubviewToFront(resizeOverlay)
+    }
+
+    /// 调节覆盖层的唯一出口：隐藏的同时恢复按键区交互。
+    /// 切走键盘（viewWillDisappear/viewWillAppear）也必须走这里，否则回来按键全死；
+    /// 未点「确定」的预览直接丢弃，下次弹出按 SharedSettings 重新套用。
+    private func hideResizeOverlay() {
+        resizeOverlay.isHidden = true
+        contentContainer.isUserInteractionEnabled = true
     }
 
     @objc private func handleResizePan(_ g: UIPanGestureRecognizer) {
@@ -955,23 +977,23 @@ final class KeyboardViewController: UIInputViewController,
         switch g.state {
         case .began:
             resizeStartScale = sessionHeightScalePercent
-            resizeStartLeft = s.kbInsetLeft
-            resizeStartRight = s.kbInsetRight
+            resizeStartLeft = resizePreviewLeft
+            resizeStartRight = resizePreviewRight
         case .changed:
             switch g.view?.tag {
             case 1: // 上边：往上拖变高、往下拖变矮（2pt ≈ 1%）
                 sessionHeightScalePercent = min(160, max(60, resizeStartScale - Int((tr.y / 2).rounded())))
                 updateKeyboardMetricsIfNeeded()
             case 2: // 左边：往右拖变窄、往左拖变宽
-                s.kbInsetLeft = min(80, max(-20, resizeStartLeft + Int(tr.x.rounded())))
+                resizePreviewLeft = min(80, max(-20, resizeStartLeft + Int(tr.x.rounded())))
                 applyOneHandedLayout(s.oneHandedMode, animated: false)
             case 3: // 右边：往左拖变窄、往右拖变宽
-                s.kbInsetRight = min(80, max(-20, resizeStartRight - Int(tr.x.rounded())))
+                resizePreviewRight = min(80, max(-20, resizeStartRight - Int(tr.x.rounded())))
                 applyOneHandedLayout(s.oneHandedMode, animated: false)
             case 4: // 中间圆盘：左右移动整个键盘
                 let dx = Int(tr.x.rounded())
-                s.kbInsetLeft = min(80, max(-20, resizeStartLeft + dx))
-                s.kbInsetRight = min(80, max(-20, resizeStartRight - dx))
+                resizePreviewLeft = min(80, max(-20, resizeStartLeft + dx))
+                resizePreviewRight = min(80, max(-20, resizeStartRight - dx))
                 applyOneHandedLayout(s.oneHandedMode, animated: false)
             default:
                 break
@@ -979,7 +1001,7 @@ final class KeyboardViewController: UIInputViewController,
             refreshResizeHint()
             view.layoutIfNeeded()
         case .ended, .cancelled:
-            // 只预览，点「确定」才保存高度
+            // 只预览（高度与边距一致），点「确定」才写 SharedSettings
             refreshResizeHint()
         default:
             break
@@ -989,10 +1011,10 @@ final class KeyboardViewController: UIInputViewController,
     @objc private func handleResizeReset() {
         let s = SharedSettings.shared
         sessionHeightScalePercent = 95
-        s.kbInsetTop = 0
-        s.kbInsetBottom = 0
-        s.kbInsetLeft = 0
-        s.kbInsetRight = 0
+        resizePreviewTop = 0
+        resizePreviewBottom = 0
+        resizePreviewLeft = 0
+        resizePreviewRight = 0
         updateKeyboardMetricsIfNeeded()
         applyOneHandedLayout(s.oneHandedMode, animated: false)
         refreshResizeHint()
@@ -1002,15 +1024,20 @@ final class KeyboardViewController: UIInputViewController,
     @objc private func handleResizeConfirm() {
         let s = SharedSettings.shared
         s.keyboardHeightScalePercent = sessionHeightScalePercent
-        contentContainer.isUserInteractionEnabled = true
-        resizeOverlay.isHidden = true
+        s.kbInsetTop = resizePreviewTop
+        s.kbInsetBottom = resizePreviewBottom
+        s.kbInsetLeft = resizePreviewLeft
+        s.kbInsetRight = resizePreviewRight
+        hideResizeOverlay()
         candidateBar.showToast("键盘大小已保存：高度 \(effectiveHeightScalePercent())%")
     }
 
     private func applyOneHandedLayout(_ mode: OneHandedMode, animated: Bool) {
         // 简化版 v2：单手只缩窄靠边，不显示换边/恢复侧栏；上下左右边距同时生效
         let s = SharedSettings.shared
-        let insets = [s.kbInsetTop, s.kbInsetBottom, s.kbInsetLeft, s.kbInsetRight]
+        let insets = isResizeOverlayActive
+            ? [resizePreviewTop, resizePreviewBottom, resizePreviewLeft, resizePreviewRight]
+            : [s.kbInsetTop, s.kbInsetBottom, s.kbInsetLeft, s.kbInsetRight]
         oneHandedSideRail.isHidden = true
         contentTopConstraint?.constant = 0
         contentBottomConstraint?.constant = 0
