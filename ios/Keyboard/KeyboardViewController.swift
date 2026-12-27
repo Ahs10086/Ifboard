@@ -138,7 +138,7 @@ final class KeyboardViewController: UIInputViewController,
     private var isResizeOverlayActive: Bool { !resizeOverlay.isHidden }
     private var lastShiftTap = Date.distantPast
     private var shiftStateBeforeLastTap: ShiftState = .off
-    private lazy var haptic = UIImpactFeedbackGenerator(style: .light)
+    private lazy var haptic = UIImpactFeedbackGenerator(style: .medium)
     private lazy var selectionHaptic = UISelectionFeedbackGenerator()
 
     private let rime = RimeBridge.sharedInstance()
@@ -2649,8 +2649,17 @@ final class KeyboardViewController: UIInputViewController,
         }
     }
 
+    private var lastGlideHapticTime: CFTimeInterval = 0
+
     func keyboardView(_ view: KeyboardView, didProgressGlide xy: [Float], count: Int, geometry: GlideTyping.Geometry) {
         guard let mode = currentGlideMode, GlideTyping.shared.isReady(mode) else { return }
+        // 滑行中轻微触感（节流，避免连续震动发麻）
+        let now = CACurrentMediaTime()
+        if hasFullAccess && SharedSettings.shared.hapticOnKeyPress && now - lastGlideHapticTime > 0.15 {
+            lastGlideHapticTime = now
+            selectionHaptic.selectionChanged()
+            selectionHaptic.prepare()
+        }
         let seq = nextGlideSeq()
         let shiftSnapshot = keyboard.shift
         let flypyShowRawCode = SharedSettings.shared.flypyShowRawCode

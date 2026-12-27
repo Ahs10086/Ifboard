@@ -395,8 +395,8 @@ final class KeyboardView: UIView {
     private static let symbolSlideThreshold: CGFloat = 12
     private static let symbolHoldReturnDelay: TimeInterval = 0.45
     private static let slideLineFadeDuration: CFTimeInterval = 0.14
-    private static let rippleExpandDuration: CFTimeInterval = 0.18
-    private static let rippleFadeDuration: CFTimeInterval = 0.16
+    private static let rippleExpandDuration: CFTimeInterval = 0.12
+    private static let rippleFadeDuration: CFTimeInterval = 0.20
     private static let glideSlop: CGFloat = 8.0
     private static let glidePreviewInterval: CFTimeInterval = 0.045
 
@@ -2595,7 +2595,7 @@ private final class KeyboardEffectsOverlayView: UIView {
                 ctx.saveGState()
                 let clipPath = UIBezierPath(roundedRect: kf, cornerRadius: ripple.cornerRadius)
                 clipPath.addClip()
-                highlightColor.withAlphaComponent(baseAlpha * fadeAlpha).setFill()
+                highlightColor.withAlphaComponent(min(0.55, baseAlpha * 2.2) * fadeAlpha).setFill()
                 let circleRect = CGRect(
                     x: ripple.center.x - curR,
                     y: ripple.center.y - curR,
