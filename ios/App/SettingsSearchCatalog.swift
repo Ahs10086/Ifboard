@@ -624,7 +624,7 @@ enum SettingsSearchCatalog {
             category: .appearance,
             sectionTitle: "按键样式与尺寸",
             title: "键盘高度缩放",
-            subtitle: "按比例微调键盘整体高度（85%~115%）",
+            subtitle: "按比例微调键盘整体高度（60%~160%）",
             keywords: "高度 尺寸 大小 缩放 height gd cc"
         ),
         SearchableSettingItem(

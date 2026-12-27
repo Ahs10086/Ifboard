@@ -19,6 +19,7 @@ struct StatusTileItem: Equatable {
         case schema = "f:rime-schema"
         case dictSync = "a:DictSync"
         case textEditing = "a:TextEditing"
+        case resizeKeyboard = "a:ResizeKeyboard"
     }
 
     enum Icon: Equatable {
@@ -46,7 +47,7 @@ protocol StatusPanelViewDelegate: AnyObject {
 }
 
 /// 对齐安卓 `StatusAreaWindow.kt` & `StatusAreaEntryUi.kt` 的状态面板：
-/// - 两列圆角胶囊磁贴（圆角 26pt、胶囊高 52pt、行高 62pt，左右边距 11pt）
+/// - 两列小胶囊磁贴（圆角 19pt、胶囊高 38pt、行高 46pt，左右边距 11pt）
 /// - 激活态用主题 `genericActiveBackground` / `genericActiveForeground`，未激活态用 `keyBackground` / `keyText`
 /// - 支持长按拖拽自由排序并持久化顺序
 /// - 点击「方案」磁贴时在面板内弹出方案切换浮层菜单（雾凇拼音 / 小鹤双拼）
@@ -115,7 +116,7 @@ final class StatusPanelView: UIView, UICollectionViewDataSource, UICollectionVie
         let layout = UICollectionViewFlowLayout()
         layout.minimumInteritemSpacing = 0
         layout.minimumLineSpacing = 0
-        layout.sectionInset = UIEdgeInsets(top: 10, left: 11, bottom: 10, right: 11)
+        layout.sectionInset = UIEdgeInsets(top: 6, left: 11, bottom: 6, right: 11)
         collectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
 
         super.init(frame: frame)
@@ -936,7 +937,7 @@ final class StatusPanelView: UIView, UICollectionViewDataSource, UICollectionVie
         let available = max(120, collectionView.bounds.width - 22)
         let cols = CGFloat(KeyboardLayoutMetrics.statusPanelColumns(forWidth: collectionView.bounds.width))
         let width = floor(available / cols)
-        return CGSize(width: width, height: 62)
+        return CGSize(width: width, height: 46)
     }
 
     // MARK: 默认磁贴构建与排序恢复
@@ -976,6 +977,12 @@ final class StatusPanelView: UIView, UICollectionViewDataSource, UICollectionVie
                 label: oneHandedLabel,
                 icon: .material(.oneHanded),
                 active: oneHandedMode.isEnabled
+            ),
+            StatusTileItem(
+                kind: .resizeKeyboard,
+                label: "调节大小",
+                icon: .text("⤢"),
+                active: false
             ),
             StatusTileItem(
                 kind: .textEditing,
@@ -1085,7 +1092,7 @@ final class StatusPanelView: UIView, UICollectionViewDataSource, UICollectionVie
     }
 }
 
-/// 单个双列胶囊磁贴（严格对齐安卓 `StatusAreaEntryUi.kt`：52pt 高、26pt 圆角、28×28 图标框 + 12pt 间距 + 14pt 单行文字）
+/// 单个双列小胶囊磁贴（38pt 高、19pt 圆角、22×22 图标框 + 8pt 间距 + 13pt 单行文字，照豆包紧凑样）
 private final class StatusTileCell: UICollectionViewCell {
     static let reuseID = "StatusTileCell"
 
@@ -1100,7 +1107,7 @@ private final class StatusTileCell: UICollectionViewCell {
         super.init(frame: frame)
         contentView.backgroundColor = .clear
 
-        pillView.layer.cornerRadius = 26
+        pillView.layer.cornerRadius = 19
         pillView.clipsToBounds = true
         pillView.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(pillView)
@@ -1118,13 +1125,13 @@ private final class StatusTileCell: UICollectionViewCell {
         iconBox.addSubview(iconImageView)
 
         textIconLabel.textAlignment = .center
-        textIconLabel.font = UIFont.systemFont(ofSize: 18, weight: .semibold)
+        textIconLabel.font = UIFont.systemFont(ofSize: 15, weight: .semibold)
         textIconLabel.adjustsFontSizeToFitWidth = true
         textIconLabel.minimumScaleFactor = 0.7
         textIconLabel.translatesAutoresizingMaskIntoConstraints = false
         iconBox.addSubview(textIconLabel)
 
-        titleLabel.font = GboardFont.font(ofSize: 14)
+        titleLabel.font = GboardFont.font(ofSize: 13)
         titleLabel.lineBreakMode = .byTruncatingTail
         titleLabel.adjustsFontSizeToFitWidth = true
         titleLabel.minimumScaleFactor = 0.80
@@ -1136,29 +1143,29 @@ private final class StatusTileCell: UICollectionViewCell {
             pillView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 5),
             pillView.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -5),
             pillView.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
-            pillView.heightAnchor.constraint(equalToConstant: 52),
+            pillView.heightAnchor.constraint(equalToConstant: 38),
 
             highlightOverlay.leadingAnchor.constraint(equalTo: pillView.leadingAnchor),
             highlightOverlay.trailingAnchor.constraint(equalTo: pillView.trailingAnchor),
             highlightOverlay.topAnchor.constraint(equalTo: pillView.topAnchor),
             highlightOverlay.bottomAnchor.constraint(equalTo: pillView.bottomAnchor),
 
-            iconBox.leadingAnchor.constraint(equalTo: pillView.leadingAnchor, constant: 14),
+            iconBox.leadingAnchor.constraint(equalTo: pillView.leadingAnchor, constant: 10),
             iconBox.centerYAnchor.constraint(equalTo: pillView.centerYAnchor),
-            iconBox.widthAnchor.constraint(equalToConstant: 26),
-            iconBox.heightAnchor.constraint(equalToConstant: 26),
+            iconBox.widthAnchor.constraint(equalToConstant: 22),
+            iconBox.heightAnchor.constraint(equalToConstant: 22),
 
             iconImageView.centerXAnchor.constraint(equalTo: iconBox.centerXAnchor),
             iconImageView.centerYAnchor.constraint(equalTo: iconBox.centerYAnchor),
-            iconImageView.widthAnchor.constraint(equalToConstant: 21),
-            iconImageView.heightAnchor.constraint(equalToConstant: 21),
+            iconImageView.widthAnchor.constraint(equalToConstant: 17),
+            iconImageView.heightAnchor.constraint(equalToConstant: 17),
 
             textIconLabel.leadingAnchor.constraint(equalTo: iconBox.leadingAnchor),
             textIconLabel.trailingAnchor.constraint(equalTo: iconBox.trailingAnchor),
             textIconLabel.topAnchor.constraint(equalTo: iconBox.topAnchor),
             textIconLabel.bottomAnchor.constraint(equalTo: iconBox.bottomAnchor),
 
-            titleLabel.leadingAnchor.constraint(equalTo: iconBox.trailingAnchor, constant: 10),
+            titleLabel.leadingAnchor.constraint(equalTo: iconBox.trailingAnchor, constant: 8),
             titleLabel.trailingAnchor.constraint(equalTo: pillView.trailingAnchor, constant: -10),
             titleLabel.centerYAnchor.constraint(equalTo: pillView.centerYAnchor),
         ])
@@ -1188,7 +1195,7 @@ private final class StatusTileCell: UICollectionViewCell {
         case .material(let icon):
             iconImageView.isHidden = false
             textIconLabel.isHidden = true
-            iconImageView.image = MaterialIcons.image(icon, size: 22, color: fg)
+            iconImageView.image = MaterialIcons.image(icon, size: 18, color: fg)
         case .text(let s):
             iconImageView.isHidden = true
             textIconLabel.isHidden = false

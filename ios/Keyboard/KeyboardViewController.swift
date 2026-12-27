@@ -123,6 +123,12 @@ final class KeyboardViewController: UIInputViewController,
     private var contentBottomConstraint: NSLayoutConstraint?
     private var contentLeadingConstraint: NSLayoutConstraint?
     private var contentTrailingConstraint: NSLayoutConstraint?
+    // 拖动调节大小覆盖层（照豆包：拖上边改高度、拖左右边改宽度、中间圆盘移动、左重置右确定）
+    private let resizeOverlay = UIView()
+    private let resizeHintLabel = UILabel()
+    private var resizeStartScale = 95
+    private var resizeStartLeft = 0
+    private var resizeStartRight = 0
     private var lastShiftTap = Date.distantPast
     private var shiftStateBeforeLastTap: ShiftState = .off
     private lazy var haptic = UIImpactFeedbackGenerator(style: .light)
@@ -275,6 +281,8 @@ final class KeyboardViewController: UIInputViewController,
         langChoicePopup.isHidden = true
         view.addSubview(langChoicePopup)
 
+        setupResizeOverlay()
+
         setupCandidateForgetOverlay()
 
         let translateH = translatePanel.heightAnchor.constraint(equalToConstant: 0)
@@ -347,12 +355,12 @@ final class KeyboardViewController: UIInputViewController,
         let initialForm = metricsForm()
         let initialMetrics = KeyboardLayoutMetrics.metrics(
             isLandscape: initialForm.landscape,
-            heightScalePercent: sessionHeightScalePercent,
+            heightScalePercent: effectiveHeightScalePercent(),
             isPad: initialForm.pad
         )
         lastAppliedMetrics = initialMetrics
         keyboard.layoutMetrics = initialMetrics
-        let h = view.heightAnchor.constraint(equalToConstant: initialMetrics.totalHeight + CGFloat(SharedSettings.shared.kbInsetTop + SharedSettings.shared.kbInsetBottom))
+        let h = view.heightAnchor.constraint(equalToConstant: initialMetrics.totalHeight)
         h.priority = UILayoutPriority(999)
         h.isActive = true
         heightConstraint = h
@@ -424,6 +432,7 @@ final class KeyboardViewController: UIInputViewController,
         inputUndoManager.reset()
         passwordNumberRowCollapsed = false
         closeAllOverlayPanels(animated: false)
+        resizeOverlay.isHidden = true
         setTranslatePanelOpen(false, commitExisting: false, animated: false)
         clipboardPanelIfLoaded?.hasFullAccess = hasFullAccess
         translatePanel.hasFullAccess = hasFullAccess
@@ -783,10 +792,17 @@ final class KeyboardViewController: UIInputViewController,
         return (false, isLandscapeLayout(explicitWidth: explicitWidth))
     }
 
+    /// 上下边距直接折算进高度缩放（每 3pt 约 1%）：负数真变矮、正数真变高，键区跟着缩放而不是被裁切
+    private func effectiveHeightScalePercent() -> Int {
+        let s = SharedSettings.shared
+        let delta = Int((Double(s.kbInsetTop + s.kbInsetBottom) / 3.0).rounded())
+        return min(160, max(60, sessionHeightScalePercent + delta))
+    }
+
     private func updateKeyboardMetricsIfNeeded(explicitWidth: CGFloat? = nil) {
         let landscape = isLandscapeLayout(explicitWidth: explicitWidth)
         let s = SharedSettings.shared
-        let scalePct = sessionHeightScalePercent
+        let scalePct = effectiveHeightScalePercent()
         candidateGrid.spanCount = landscape
             ? s.expandedCandidateGridSpanLandscape
             : s.expandedCandidateGridSpanPortrait
@@ -808,7 +824,7 @@ final class KeyboardViewController: UIInputViewController,
             tc.constant = panelH
         }
         // 只有横竖屏或用户改了键盘高度缩放时总高才会变（这两种情况系统本来就会重排）
-        let totalH = metrics.totalHeight + CGFloat(s.kbInsetTop + s.kbInsetBottom)
+        let totalH = metrics.totalHeight
         if let hc = heightConstraint, abs(hc.constant - totalH) > 0.5 {
             hc.constant = totalH
         }
@@ -826,13 +842,177 @@ final class KeyboardViewController: UIInputViewController,
         return c
     }
 
+    // MARK: 拖动调节大小（照豆包）
+
+    private func setupResizeOverlay() {
+        resizeOverlay.isHidden = true
+        resizeOverlay.backgroundColor = UIColor.black.withAlphaComponent(0.45)
+        resizeOverlay.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(resizeOverlay)
+
+        func handle(_ text: String, tag: Int, fontSize: CGFloat) -> UILabel {
+            let l = UILabel()
+            l.text = text
+            l.textColor = .white
+            l.textAlignment = .center
+            l.font = UIFont.systemFont(ofSize: fontSize, weight: .semibold)
+            l.backgroundColor = UIColor.white.withAlphaComponent(0.18)
+            l.layer.cornerRadius = 14
+            l.clipsToBounds = true
+            l.isUserInteractionEnabled = true
+            l.tag = tag
+            l.translatesAutoresizingMaskIntoConstraints = false
+            l.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(handleResizePan(_:))))
+            resizeOverlay.addSubview(l)
+            return l
+        }
+        // tag: 1=上边改高度 2=左边改宽度 3=右边改宽度 4=中间移动
+        let top = handle("≡ 上下拖改高度 ≡", tag: 1, fontSize: 13)
+        let left = handle("‖", tag: 2, fontSize: 20)
+        let right = handle("‖", tag: 3, fontSize: 20)
+        let pad = handle("✥\n移动", tag: 4, fontSize: 15)
+        pad.numberOfLines = 2
+        pad.layer.cornerRadius = 36
+
+        func button(_ text: String, action: Selector) -> UIButton {
+            let b = UIButton(type: .system)
+            b.setTitle(text, for: .normal)
+            b.setTitleColor(.white, for: .normal)
+            b.titleLabel?.font = UIFont.systemFont(ofSize: 15, weight: .semibold)
+            b.backgroundColor = UIColor.white.withAlphaComponent(0.18)
+            b.layer.cornerRadius = 20
+            b.translatesAutoresizingMaskIntoConstraints = false
+            b.addTarget(self, action: action, for: .touchUpInside)
+            resizeOverlay.addSubview(b)
+            return b
+        }
+        let reset = button("↺ 重置", action: #selector(handleResizeReset))
+        let confirm = button("✓ 确定", action: #selector(handleResizeConfirm))
+
+        resizeHintLabel.textColor = .white
+        resizeHintLabel.textAlignment = .center
+        resizeHintLabel.font = UIFont.systemFont(ofSize: 13, weight: .medium)
+        resizeHintLabel.translatesAutoresizingMaskIntoConstraints = false
+        resizeOverlay.addSubview(resizeHintLabel)
+
+        NSLayoutConstraint.activate([
+            resizeOverlay.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            resizeOverlay.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            resizeOverlay.topAnchor.constraint(equalTo: view.topAnchor),
+            resizeOverlay.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+
+            top.topAnchor.constraint(equalTo: resizeOverlay.topAnchor, constant: 4),
+            top.centerXAnchor.constraint(equalTo: resizeOverlay.centerXAnchor),
+            top.widthAnchor.constraint(equalToConstant: 180),
+            top.heightAnchor.constraint(equalToConstant: 30),
+
+            left.leadingAnchor.constraint(equalTo: resizeOverlay.leadingAnchor, constant: 2),
+            left.centerYAnchor.constraint(equalTo: resizeOverlay.centerYAnchor),
+            left.widthAnchor.constraint(equalToConstant: 30),
+            left.heightAnchor.constraint(equalToConstant: 90),
+
+            right.trailingAnchor.constraint(equalTo: resizeOverlay.trailingAnchor, constant: -2),
+            right.centerYAnchor.constraint(equalTo: resizeOverlay.centerYAnchor),
+            right.widthAnchor.constraint(equalToConstant: 30),
+            right.heightAnchor.constraint(equalToConstant: 90),
+
+            pad.centerXAnchor.constraint(equalTo: resizeOverlay.centerXAnchor),
+            pad.centerYAnchor.constraint(equalTo: resizeOverlay.centerYAnchor),
+            pad.widthAnchor.constraint(equalToConstant: 72),
+            pad.heightAnchor.constraint(equalToConstant: 72),
+
+            reset.leadingAnchor.constraint(equalTo: resizeOverlay.leadingAnchor, constant: 44),
+            reset.centerYAnchor.constraint(equalTo: resizeOverlay.centerYAnchor),
+            reset.widthAnchor.constraint(equalToConstant: 84),
+            reset.heightAnchor.constraint(equalToConstant: 40),
+
+            confirm.trailingAnchor.constraint(equalTo: resizeOverlay.trailingAnchor, constant: -44),
+            confirm.centerYAnchor.constraint(equalTo: resizeOverlay.centerYAnchor),
+            confirm.widthAnchor.constraint(equalToConstant: 84),
+            confirm.heightAnchor.constraint(equalToConstant: 40),
+
+            resizeHintLabel.centerXAnchor.constraint(equalTo: resizeOverlay.centerXAnchor),
+            resizeHintLabel.bottomAnchor.constraint(equalTo: resizeOverlay.bottomAnchor, constant: -8),
+        ])
+    }
+
+    private func refreshResizeHint() {
+        let s = SharedSettings.shared
+        resizeHintLabel.text = "高度 \(effectiveHeightScalePercent())% · 左边距 \(s.kbInsetLeft) · 右边距 \(s.kbInsetRight)"
+    }
+
+    private func showResizeOverlay() {
+        keyboard.cancelAllInteractions()
+        refreshResizeHint()
+        resizeOverlay.isHidden = false
+        view.bringSubviewToFront(resizeOverlay)
+    }
+
+    @objc private func handleResizePan(_ g: UIPanGestureRecognizer) {
+        let s = SharedSettings.shared
+        let tr = g.translation(in: view)
+        switch g.state {
+        case .began:
+            resizeStartScale = sessionHeightScalePercent
+            resizeStartLeft = s.kbInsetLeft
+            resizeStartRight = s.kbInsetRight
+        case .changed:
+            switch g.view?.tag {
+            case 1: // 上边：往上拖变高、往下拖变矮（2pt ≈ 1%）
+                sessionHeightScalePercent = min(160, max(60, resizeStartScale - Int((tr.y / 2).rounded())))
+                updateKeyboardMetricsIfNeeded()
+            case 2: // 左边：往右拖变窄、往左拖变宽
+                s.kbInsetLeft = min(80, max(-20, resizeStartLeft + Int(tr.x.rounded())))
+                applyOneHandedLayout(s.oneHandedMode, animated: false)
+            case 3: // 右边：往左拖变窄、往右拖变宽
+                s.kbInsetRight = min(80, max(-20, resizeStartRight - Int(tr.x.rounded())))
+                applyOneHandedLayout(s.oneHandedMode, animated: false)
+            case 4: // 中间圆盘：左右移动整个键盘
+                let dx = Int(tr.x.rounded())
+                s.kbInsetLeft = min(80, max(-20, resizeStartLeft + dx))
+                s.kbInsetRight = min(80, max(-20, resizeStartRight - dx))
+                applyOneHandedLayout(s.oneHandedMode, animated: false)
+            default:
+                break
+            }
+            refreshResizeHint()
+            view.layoutIfNeeded()
+        case .ended, .cancelled:
+            s.keyboardHeightScalePercent = sessionHeightScalePercent
+            refreshResizeHint()
+        default:
+            break
+        }
+    }
+
+    @objc private func handleResizeReset() {
+        let s = SharedSettings.shared
+        sessionHeightScalePercent = 95
+        s.keyboardHeightScalePercent = 95
+        s.kbInsetTop = 0
+        s.kbInsetBottom = 0
+        s.kbInsetLeft = 0
+        s.kbInsetRight = 0
+        updateKeyboardMetricsIfNeeded()
+        applyOneHandedLayout(s.oneHandedMode, animated: false)
+        refreshResizeHint()
+        view.layoutIfNeeded()
+    }
+
+    @objc private func handleResizeConfirm() {
+        let s = SharedSettings.shared
+        s.keyboardHeightScalePercent = sessionHeightScalePercent
+        resizeOverlay.isHidden = true
+        candidateBar.showToast("键盘大小已保存：高度 \(effectiveHeightScalePercent())%")
+    }
+
     private func applyOneHandedLayout(_ mode: OneHandedMode, animated: Bool) {
         // 简化版 v2：单手只缩窄靠边，不显示换边/恢复侧栏；上下左右边距同时生效
         let s = SharedSettings.shared
         let insets = [s.kbInsetTop, s.kbInsetBottom, s.kbInsetLeft, s.kbInsetRight]
         oneHandedSideRail.isHidden = true
-        contentTopConstraint?.constant = CGFloat(insets[0])
-        contentBottomConstraint?.constant = -CGFloat(insets[1])
+        contentTopConstraint?.constant = 0
+        contentBottomConstraint?.constant = 0
         contentLeadingConstraint?.constant = CGFloat(insets[2])
         contentTrailingConstraint?.constant = -CGFloat(insets[3])
         guard appliedOneHandedMode != mode || appliedInsets != insets else {
@@ -3822,6 +4002,10 @@ final class KeyboardViewController: UIInputViewController,
         case .dictSync:
             let snap = RimeDictSyncManager.shared.currentStatusSnapshot(hasFullAccess: hasFullAccess)
             statusPanel.presentDictSyncOverlay(snapshot: snap)
+
+        case .resizeKeyboard:
+            closeAllOverlayPanels(animated: false)
+            showResizeOverlay()
         }
     }
 

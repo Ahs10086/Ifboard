@@ -484,16 +484,16 @@ struct ContentView: View {
                     Text("\(Int(store.keyboardHeightScalePercent.rounded()))%")
                         .foregroundStyle(Color.secondary)
                 }
-                Slider(value: $store.keyboardHeightScalePercent, in: 85...140, step: 5)
+                Slider(value: $store.keyboardHeightScalePercent, in: 60...160, step: 1)
                     .tint(AppTheme.brand)
-                Text("默认 125% 为大键高键盘，改完切回键盘生效。")
+                Text("默认 95%，60%–160% 自由调；也可在键盘工具栏点「调节大小」拖动。边距负数=变小。")
                     .font(.caption)
                     .foregroundStyle(Color.secondary)
             }
-            insetSlider("上边距", value: $store.kbInsetTop, range: 0...40)
-            insetSlider("下边距", value: $store.kbInsetBottom, range: 0...40)
-            insetSlider("左边距", value: $store.kbInsetLeft, range: 0...60)
-            insetSlider("右边距", value: $store.kbInsetRight, range: 0...60)
+            insetSlider("上边距（负数变矮）", value: $store.kbInsetTop, range: -60...60)
+            insetSlider("下边距（负数变矮）", value: $store.kbInsetBottom, range: -60...60)
+            insetSlider("左边距（负数变宽）", value: $store.kbInsetLeft, range: -20...80)
+            insetSlider("右边距（负数变宽）", value: $store.kbInsetRight, range: -20...80)
             Picker("单手模式", selection: $store.oneHandedMode) {
                 Text("关").tag(OneHandedMode.off)
                 Text("靠左").tag(OneHandedMode.left)

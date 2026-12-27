@@ -1553,7 +1553,7 @@ extension SettingDescriptions {
     static let langSwitchKeyBehavior = "自定义空格左侧中/英语言切换键的点击行为（长按仍弹出方案选择气泡）"
     static let punctuationPosition = "控制字母第 1 行键帽右上角的数字提示（1~0）是否显示；隐藏后下滑仍可正常输入数字"
     static let keyCornerRadius = "调节普通按键圆角大小；选「自动」时按屏幕宽度自动匹配（6~7pt）"
-    static let keyboardHeightScale = "按比例微调键盘整体高度（85% ~ 115%），竖屏与横屏均生效"
+    static let keyboardHeightScale = "按比例微调键盘整体高度（60% ~ 160%），竖屏与横屏均生效"
     static let candidateShowPinyin = "默认关闭。打开后，有的词后面会写上拼音（比如「一样 yi yang」）。错音提示等其他说明不受影响，一直显示"
     static let hideUnsupportedEmojis = "自动过滤当前 iOS 系统字体无法单字形渲染的新版 Emoji，避免出现豆腐块或分裂符号"
     static let expandedCandidateGridSpan = "展开多行候选词网格时每行基础列数（对齐安卓默认竖屏 6 列、横屏 8 列；长词自动跨列）"
@@ -1590,7 +1590,7 @@ private enum PolishSettingsKey {
     static let langSwitchKeyBehavior = "ifboard.kb.lang_switch_behavior"
     static let punctuationPosition = "ifboard.theme.punctuation_position"
     static let keyCornerRadiusOverride = "ifboard.theme.key_corner_radius"
-    static let keyboardHeightScalePercent = "ifboard.kb.height_scale_percent_simple"
+    static let keyboardHeightScalePercent = "ifboard.kb.height_scale_percent_v3"
     static let kbInsetTop = "ifboard.kb.inset_top"
     static let kbInsetBottom = "ifboard.kb.inset_bottom"
     static let kbInsetLeft = "ifboard.kb.inset_left"
@@ -1652,7 +1652,7 @@ private final class PolishHotCacheBox {
         var langSwitchKeyBehavior: LangSwitchKeyBehavior = .toggleAscii
         var punctuationPosition: PunctuationPosition = .topRight
         var keyCornerRadiusOverride: Int = 0
-        var keyboardHeightScalePercent: Int = 125
+        var keyboardHeightScalePercent: Int = 95
         var kbInsetTop: Int = 0
         var kbInsetBottom: Int = 0
         var kbInsetLeft: Int = 0
@@ -1720,12 +1720,12 @@ extension SharedSettings {
             next.keyCornerRadiusOverride = min(22, max(0, d.integer(forKey: PolishSettingsKey.keyCornerRadiusOverride)))
         }
         if d.object(forKey: PolishSettingsKey.keyboardHeightScalePercent) != nil {
-            next.keyboardHeightScalePercent = min(140, max(85, d.integer(forKey: PolishSettingsKey.keyboardHeightScalePercent)))
+            next.keyboardHeightScalePercent = min(160, max(60, d.integer(forKey: PolishSettingsKey.keyboardHeightScalePercent)))
         }
-        if d.object(forKey: PolishSettingsKey.kbInsetTop) != nil { next.kbInsetTop = min(40, max(0, d.integer(forKey: PolishSettingsKey.kbInsetTop))) }
-        if d.object(forKey: PolishSettingsKey.kbInsetBottom) != nil { next.kbInsetBottom = min(40, max(0, d.integer(forKey: PolishSettingsKey.kbInsetBottom))) }
-        if d.object(forKey: PolishSettingsKey.kbInsetLeft) != nil { next.kbInsetLeft = min(60, max(0, d.integer(forKey: PolishSettingsKey.kbInsetLeft))) }
-        if d.object(forKey: PolishSettingsKey.kbInsetRight) != nil { next.kbInsetRight = min(60, max(0, d.integer(forKey: PolishSettingsKey.kbInsetRight))) }
+        if d.object(forKey: PolishSettingsKey.kbInsetTop) != nil { next.kbInsetTop = min(60, max(-60, d.integer(forKey: PolishSettingsKey.kbInsetTop))) }
+        if d.object(forKey: PolishSettingsKey.kbInsetBottom) != nil { next.kbInsetBottom = min(60, max(-60, d.integer(forKey: PolishSettingsKey.kbInsetBottom))) }
+        if d.object(forKey: PolishSettingsKey.kbInsetLeft) != nil { next.kbInsetLeft = min(80, max(-20, d.integer(forKey: PolishSettingsKey.kbInsetLeft))) }
+        if d.object(forKey: PolishSettingsKey.kbInsetRight) != nil { next.kbInsetRight = min(80, max(-20, d.integer(forKey: PolishSettingsKey.kbInsetRight))) }
         next.hideUnsupportedEmojis = (d.object(forKey: PolishSettingsKey.hideUnsupportedEmojis) != nil)
             ? d.bool(forKey: PolishSettingsKey.hideUnsupportedEmojis) : true
         if d.object(forKey: PolishSettingsKey.expandedCandidateGridSpanPortrait) != nil {
@@ -2047,7 +2047,7 @@ extension SharedSettings {
         }
     }
 
-    /// 键盘高度缩放百分比（85 ~ 115，默认 100）
+    /// 键盘高度缩放百分比（60 ~ 160，默认 95）
     var keyboardHeightScalePercent: Int {
         get {
             ensurePolishCacheLoaded()
@@ -2058,7 +2058,7 @@ extension SharedSettings {
             return v
         }
         set {
-            let clamped = min(140, max(85, newValue))
+            let clamped = min(160, max(60, newValue))
             ensurePolishCacheLoaded()
             let box = PolishHotCacheBox.shared
             box.lock.lock()
@@ -2071,19 +2071,19 @@ extension SharedSettings {
     /// 隐藏当前系统不支持单字形渲染的 Emoji（默认开）
     var kbInsetTop: Int {
         get { ensurePolishCacheLoaded(); let box = PolishHotCacheBox.shared; box.lock.lock(); let v = box.values.kbInsetTop; box.lock.unlock(); return v }
-        set { let c = min(40, max(0, newValue)); ensurePolishCacheLoaded(); let box = PolishHotCacheBox.shared; box.lock.lock(); box.values.kbInsetTop = c; box.lock.unlock(); defaults.set(c, forKey: PolishSettingsKey.kbInsetTop) }
+        set { let c = min(60, max(-60, newValue)); ensurePolishCacheLoaded(); let box = PolishHotCacheBox.shared; box.lock.lock(); box.values.kbInsetTop = c; box.lock.unlock(); defaults.set(c, forKey: PolishSettingsKey.kbInsetTop) }
     }
     var kbInsetBottom: Int {
         get { ensurePolishCacheLoaded(); let box = PolishHotCacheBox.shared; box.lock.lock(); let v = box.values.kbInsetBottom; box.lock.unlock(); return v }
-        set { let c = min(40, max(0, newValue)); ensurePolishCacheLoaded(); let box = PolishHotCacheBox.shared; box.lock.lock(); box.values.kbInsetBottom = c; box.lock.unlock(); defaults.set(c, forKey: PolishSettingsKey.kbInsetBottom) }
+        set { let c = min(60, max(-60, newValue)); ensurePolishCacheLoaded(); let box = PolishHotCacheBox.shared; box.lock.lock(); box.values.kbInsetBottom = c; box.lock.unlock(); defaults.set(c, forKey: PolishSettingsKey.kbInsetBottom) }
     }
     var kbInsetLeft: Int {
         get { ensurePolishCacheLoaded(); let box = PolishHotCacheBox.shared; box.lock.lock(); let v = box.values.kbInsetLeft; box.lock.unlock(); return v }
-        set { let c = min(60, max(0, newValue)); ensurePolishCacheLoaded(); let box = PolishHotCacheBox.shared; box.lock.lock(); box.values.kbInsetLeft = c; box.lock.unlock(); defaults.set(c, forKey: PolishSettingsKey.kbInsetLeft) }
+        set { let c = min(80, max(-20, newValue)); ensurePolishCacheLoaded(); let box = PolishHotCacheBox.shared; box.lock.lock(); box.values.kbInsetLeft = c; box.lock.unlock(); defaults.set(c, forKey: PolishSettingsKey.kbInsetLeft) }
     }
     var kbInsetRight: Int {
         get { ensurePolishCacheLoaded(); let box = PolishHotCacheBox.shared; box.lock.lock(); let v = box.values.kbInsetRight; box.lock.unlock(); return v }
-        set { let c = min(60, max(0, newValue)); ensurePolishCacheLoaded(); let box = PolishHotCacheBox.shared; box.lock.lock(); box.values.kbInsetRight = c; box.lock.unlock(); defaults.set(c, forKey: PolishSettingsKey.kbInsetRight) }
+        set { let c = min(80, max(-20, newValue)); ensurePolishCacheLoaded(); let box = PolishHotCacheBox.shared; box.lock.lock(); box.values.kbInsetRight = c; box.lock.unlock(); defaults.set(c, forKey: PolishSettingsKey.kbInsetRight) }
     }
 
     var hideUnsupportedEmojis: Bool {

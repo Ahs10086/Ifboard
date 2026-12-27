@@ -36,13 +36,13 @@ final class KeyboardLayoutMetricsTests: XCTestCase {
         // 只调高度缩放、不压矮时，键帽内容不缩放
         XCTAssertEqual(KeyboardLayoutMetrics.metrics(isLandscape: true, heightScalePercent: 85).keyContentScale, 1)
 
-        // 高度缩放范围 85% ~ 115% 与边界夹紧
+        // 高度缩放范围 60% ~ 160% 与边界夹紧
         let p85 = KeyboardLayoutMetrics.metrics(isLandscape: false, heightScalePercent: 50)
-        XCTAssertEqual(p85.heightScalePercent, 85)
+        XCTAssertEqual(p85.heightScalePercent, 60)
         XCTAssertLessThan(p85.totalHeight, p100.totalHeight)
 
-        let p115 = KeyboardLayoutMetrics.metrics(isLandscape: false, heightScalePercent: 150)
-        XCTAssertEqual(p115.heightScalePercent, 140)
+        let p115 = KeyboardLayoutMetrics.metrics(isLandscape: false, heightScalePercent: 200)
+        XCTAssertEqual(p115.heightScalePercent, 160)
         XCTAssertGreaterThan(p115.totalHeight, p100.totalHeight)
     }
 

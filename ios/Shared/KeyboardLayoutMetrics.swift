@@ -73,12 +73,12 @@ public enum KeyboardLayoutMetrics {
     /// 低于这个宽度的 iPad 键盘（侧拉、窄分屏）按 iPhone 竖屏尺寸
     public static let padMinimumWidth: CGFloat = 500
 
-    /// 根据横竖屏与用户高度缩放百分比（85 ~ 115）计算键盘几何度量：
+    /// 根据横竖屏与用户高度缩放百分比（60 ~ 160）计算键盘几何度量：
     /// - 竖屏 100% 时 45pt 行高 / 9pt 行距 / 249pt 总高；
     /// - 横屏时自动收敛为 36pt 行高 / 5pt 行距 / 201pt 总高，避免遮挡宿主输入框。
     /// - `reservedTop` > 0（翻译栏展开）时总高不变，四行键按比例压矮让出顶部空间。
     public static func metrics(isLandscape: Bool, heightScalePercent: Int = 100, reservedTop: CGFloat = 0, isPad: Bool = false) -> KeyboardMetrics {
-        let clampedScale = min(140, max(85, heightScalePercent))
+        let clampedScale = min(160, max(60, heightScalePercent))
         let scale = CGFloat(clampedScale) / 100.0
         let pad: PadSize? = isPad ? (isLandscape ? padLandscape : padPortrait) : nil
         let baseRowH = pad?.rowHeight ?? (isLandscape ? landscapeRowHeight : portraitRowHeight)
