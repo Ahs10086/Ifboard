@@ -1336,7 +1336,7 @@ final class KeyboardView: UIView {
                 MaterialIcons.draw(.spaceBar, centeredIn: r, size: min(20, r.height * 0.58), color: fg)
             } else {
                 // 对齐安卓 TextKeyboard / GboardSymbolKeyboard：空格键显示当前方案名或当前外语/英文布局名 + 3pt 签名圆点
-                let label = isAsciiMode ? (activeSpaceLabel ?? "English") : activeSchema.displayName
+                let label = "🌸"
                 let attrs: [NSAttributedString.Key: Any] = [
                     .font: KeyStyle.spaceLabelFont,
                     .foregroundColor: fg,

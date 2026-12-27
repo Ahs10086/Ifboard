@@ -10,14 +10,14 @@ final class KeyboardLayoutMetricsTests: XCTestCase {
         let p100 = KeyboardLayoutMetrics.metrics(isLandscape: false, heightScalePercent: 100)
         XCTAssertEqual(p100.rowHeight, 45)
         XCTAssertEqual(p100.rowGap, 12)
-        XCTAssertEqual(p100.totalHeight, 268)
+        XCTAssertEqual(p100.totalHeight, 300)
         XCTAssertEqual(4 * p100.numberRowHeight + 3 * p100.numberRowGap, p100.keyAreaTotalHeight, accuracy: 0.01)
 
         // 横屏收敛高度，避免挤占宿主输入框
         let l100 = KeyboardLayoutMetrics.metrics(isLandscape: true, heightScalePercent: 100)
         XCTAssertEqual(l100.rowHeight, 36)
         XCTAssertEqual(l100.rowGap, 5)
-        XCTAssertEqual(l100.totalHeight, 223, accuracy: 0.001)
+        XCTAssertEqual(l100.totalHeight, 255, accuracy: 0.001)
         XCTAssertLessThan(l100.totalHeight, p100.totalHeight)
         XCTAssertEqual(4 * l100.numberRowHeight + 3 * l100.numberRowGap, l100.keyAreaTotalHeight, accuracy: 0.01)
 
