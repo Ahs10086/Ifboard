@@ -1046,8 +1046,11 @@ final class CandidateBarView: UIView, UICollectionViewDataSource, UICollectionVi
     }
 
     private func updateMenuIcon() {
-        let icon: MaterialIcon = isAnyOverlayPanelOpen ? .close : .gridView
-        menuButton.configure(icon: icon, iconSize: 21, theme: currentTheme)
+        if isAnyOverlayPanelOpen {
+            menuButton.configure(icon: .close, iconSize: 21, theme: currentTheme)
+        } else {
+            menuButton.configure(emoji: "😤", theme: currentTheme)
+        }
         menuButton.accessibilityLabel = isAnyOverlayPanelOpen ? "关闭面板" : "打开功能面板"
     }
 
