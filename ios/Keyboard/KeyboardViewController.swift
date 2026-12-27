@@ -110,7 +110,7 @@ final class KeyboardViewController: UIInputViewController,
 
     private var heightConstraint: NSLayoutConstraint?
     private var translateHeightConstraint: NSLayoutConstraint?
-    private var lastAppliedMetrics: KeyboardMetrics = KeyboardLayoutMetrics.metrics(isLandscape: false, heightScalePercent: 95)
+    private var lastAppliedMetrics: KeyboardMetrics = KeyboardLayoutMetrics.metrics(isLandscape: false, heightScalePercent: 100)
     /// 本次弹出期间使用的高度缩放：只在弹出前读取一次。主 App 改了缩放后，后台设置同步不会让已弹出的键盘中途改高度，
     /// 下次弹出时才生效（中途改高度会让系统重排键盘容器、丢掉顶部玻璃顶冠）
     private var sessionHeightScalePercent: Int = 100
@@ -1012,7 +1012,7 @@ final class KeyboardViewController: UIInputViewController,
 
     @objc private func handleResizeReset() {
         let s = SharedSettings.shared
-        sessionHeightScalePercent = 95
+        sessionHeightScalePercent = 100
         resizePreviewTop = 0
         resizePreviewBottom = 0
         resizePreviewLeft = 0

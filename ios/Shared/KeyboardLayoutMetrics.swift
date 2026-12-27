@@ -44,12 +44,12 @@ public enum KeyboardLayoutMetrics {
     /// 有顶冠时只比「顶冠 + 栏」的正中低约 4pt，没顶冠时比正中高约 4pt、图标顶边离玻璃边缘约 6pt——两种状态都完整、都接近居中。
     /// v3.1：栏高 56pt（顶部 16pt 留给系统玻璃顶冠，候选字下移到 33pt 中线完整显示）；候选栏固定不参与高度缩放，总高=56+键区缩放高。
     public static let candidateBarHeight: CGFloat = 56
-    public static let portraitRowHeight: CGFloat = 45
-    public static let portraitRowGap: CGFloat = 10
+    public static let portraitRowHeight: CGFloat = 42
+    public static let portraitRowGap: CGFloat = 12
     public static let landscapeRowHeight: CGFloat = 36
     public static let landscapeRowGap: CGFloat = 5
-    public static let keyGap: CGFloat = 7.2
-    public static let sideInset: CGFloat = 8
+    public static let keyGap: CGFloat = 6
+    public static let sideInset: CGFloat = 4
     public static let topInset: CGFloat = 4
     public static let bottomInset: CGFloat = 4
     public static let numberRowGap: CGFloat = 4.8
@@ -77,7 +77,7 @@ public enum KeyboardLayoutMetrics {
     /// - 竖屏 100% 时 45pt 行高 / 9pt 行距 / 249pt 总高；
     /// - 横屏时自动收敛为 36pt 行高 / 5pt 行距 / 201pt 总高，避免遮挡宿主输入框。
     /// - `reservedTop` > 0（翻译栏展开）时总高不变，四行键按比例压矮让出顶部空间。
-    public static func metrics(isLandscape: Bool, heightScalePercent: Int = 95, reservedTop: CGFloat = 0, isPad: Bool = false) -> KeyboardMetrics {
+    public static func metrics(isLandscape: Bool, heightScalePercent: Int = 100, reservedTop: CGFloat = 0, isPad: Bool = false) -> KeyboardMetrics {
         let clampedScale = min(160, max(60, heightScalePercent))
         let scale = CGFloat(clampedScale) / 100.0
         let pad: PadSize? = isPad ? (isLandscape ? padLandscape : padPortrait) : nil

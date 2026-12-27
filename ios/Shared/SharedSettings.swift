@@ -1590,7 +1590,7 @@ private enum PolishSettingsKey {
     static let langSwitchKeyBehavior = "ifboard.kb.lang_switch_behavior"
     static let punctuationPosition = "ifboard.theme.punctuation_position"
     static let keyCornerRadiusOverride = "ifboard.theme.key_corner_radius"
-    static let keyboardHeightScalePercent = "ifboard.kb.height_scale_percent_v3"
+    static let keyboardHeightScalePercent = "ifboard.kb.height_scale_percent_v4"
     static let kbInsetTop = "ifboard.kb.inset_top"
     static let kbInsetBottom = "ifboard.kb.inset_bottom"
     static let kbInsetLeft = "ifboard.kb.inset_left"
@@ -1652,7 +1652,7 @@ private final class PolishHotCacheBox {
         var langSwitchKeyBehavior: LangSwitchKeyBehavior = .toggleAscii
         var punctuationPosition: PunctuationPosition = .topRight
         var keyCornerRadiusOverride: Int = 0
-        var keyboardHeightScalePercent: Int = 95
+        var keyboardHeightScalePercent: Int = 100
         var kbInsetTop: Int = 0
         var kbInsetBottom: Int = 0
         var kbInsetLeft: Int = 0

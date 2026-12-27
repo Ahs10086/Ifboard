@@ -1190,7 +1190,7 @@ final class CandidateBarView: UIView, UICollectionViewDataSource, UICollectionVi
         let cell = collectionView.dequeueReusableCell(withReuseIdentifier: CandidateBarCell.reuseID, for: indexPath) as! CandidateBarCell
         let item = candidates[indexPath.item]
         let showDivider = indexPath.item < candidates.count - 1
-        cell.configure(text: item.text, comment: item.comment, showDivider: showDivider, theme: currentTheme)
+        cell.configure(text: item.text, comment: item.comment, showDivider: showDivider, isPrimary: indexPath.item == 0, theme: currentTheme)
 
         // 接近尾部时自动触发分页加载更多候选
         if hasMoreCandidates && indexPath.item >= candidates.count - 4 {
@@ -1568,12 +1568,19 @@ private final class CandidateBarCell: UICollectionViewCell {
     private let textLabel = UILabel()
     private let commentLabel = UILabel()
     private let dividerView = UIView()
+    private let primaryBackdrop = UIView()
     private var stackCenterYConstraint: NSLayoutConstraint?
     private var pressHighlightColor: UIColor = .clear
+    private var primaryColor: UIColor = .clear
+    private var isPrimary = false
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         contentView.backgroundColor = .clear
+        primaryBackdrop.layer.cornerRadius = 8
+        primaryBackdrop.isUserInteractionEnabled = false
+        primaryBackdrop.translatesAutoresizingMaskIntoConstraints = false
+        contentView.addSubview(primaryBackdrop)
 
         stack.axis = .horizontal
         stack.alignment = .firstBaseline
@@ -1608,6 +1615,11 @@ private final class CandidateBarCell: UICollectionViewCell {
             stack.leadingAnchor.constraint(greaterThanOrEqualTo: contentView.leadingAnchor, constant: 10),
             stack.trailingAnchor.constraint(lessThanOrEqualTo: contentView.trailingAnchor, constant: -10),
 
+            primaryBackdrop.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 2),
+            primaryBackdrop.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -2),
+            primaryBackdrop.centerYAnchor.constraint(equalTo: contentView.topAnchor, constant: CandidateBarView.visualCenterY),
+            primaryBackdrop.heightAnchor.constraint(equalToConstant: 34),
+
             dividerView.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
             dividerView.centerYAnchor.constraint(equalTo: contentView.topAnchor, constant: CandidateBarView.visualCenterY),
             dividerView.heightAnchor.constraint(equalToConstant: 16),
@@ -1623,8 +1635,11 @@ private final class CandidateBarCell: UICollectionViewCell {
         }
     }
 
-    func configure(text: String, comment: String?, showDivider: Bool, theme: IfboardTheme) {
+    func configure(text: String, comment: String?, showDivider: Bool, isPrimary: Bool = false, theme: IfboardTheme) {
         pressHighlightColor = theme.keyPressHighlight
+        self.isPrimary = isPrimary
+        primaryColor = theme.isDark ? theme.keyBackground : theme.surfaceContainerHigh
+        primaryBackdrop.backgroundColor = isPrimary ? primaryColor : .clear
         contentView.backgroundColor = isHighlighted ? pressHighlightColor : .clear
 
         textLabel.text = text

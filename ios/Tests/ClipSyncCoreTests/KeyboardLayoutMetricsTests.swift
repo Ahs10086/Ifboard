@@ -9,8 +9,8 @@ final class KeyboardLayoutMetricsTests: XCTestCase {
         // 竖屏 100% 保持原真机校准尺寸
         let p100 = KeyboardLayoutMetrics.metrics(isLandscape: false, heightScalePercent: 100)
         XCTAssertEqual(p100.rowHeight, 45)
-        XCTAssertEqual(p100.rowGap, 10)
-        XCTAssertEqual(p100.totalHeight, 274)
+        XCTAssertEqual(p100.rowGap, 12)
+        XCTAssertEqual(p100.totalHeight, 268)
         XCTAssertEqual(4 * p100.numberRowHeight + 3 * p100.numberRowGap, p100.keyAreaTotalHeight, accuracy: 0.01)
 
         // 横屏收敛高度，避免挤占宿主输入框

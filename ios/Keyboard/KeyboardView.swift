@@ -259,7 +259,7 @@ final class KeyboardView: UIView {
             }
         }
     }
-    var layoutMetrics: KeyboardMetrics = KeyboardLayoutMetrics.metrics(isLandscape: false, heightScalePercent: 95) {
+    var layoutMetrics: KeyboardMetrics = KeyboardLayoutMetrics.metrics(isLandscape: false, heightScalePercent: 100) {
         didSet {
             guard oldValue != layoutMetrics else { return }
             // 度量变化时视图尺寸通常也要跟着变（翻译栏开关、横竖屏）：推迟到下一次 layoutSubviews 拿到新尺寸后只排一次，
@@ -1160,7 +1160,7 @@ final class KeyboardView: UIView {
 
     private func baseCornerRadius(for key: Key) -> CGFloat {
         if key.isPill {
-            return key.frame.height / 2
+            return 8
         }
         if keyCornerRadiusOverride > 0 {
             return min(CGFloat(keyCornerRadiusOverride), key.frame.height / 2)
@@ -1392,6 +1392,9 @@ final class KeyboardView: UIView {
 
         case .globe:
             MaterialIcons.draw(.language, centeredIn: r, size: min(24, r.height * 0.66), color: fg)
+
+        case .emojiPanel:
+            MaterialIcons.draw(.sentimentSatisfied, centeredIn: r, size: min(26, r.height * 0.62), color: fg)
         }
     }
 
@@ -2466,6 +2469,8 @@ final class KeyboardView: UIView {
             delegate?.keyboardViewDidTapSpace(self)
         case .ret:
             delegate?.keyboardViewDidTapReturn(self)
+        case .emojiPanel:
+            delegate?.keyboardView(self, didSelectCommaMenu: .emoji)
         }
     }
 
