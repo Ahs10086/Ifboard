@@ -491,7 +491,7 @@ struct ContentView: View {
                     .foregroundStyle(Color.secondary)
             }
             insetSlider("上边距（负数变矮）", value: $store.kbInsetTop, range: -60...60)
-            insetSlider("下边距（负数变矮）", value: $store.kbInsetBottom, range: -60...60)
+            insetSlider("下边距（负数下移变矮）", value: $store.kbInsetBottom, range: -80...60)
             insetSlider("左边距（负数变宽）", value: $store.kbInsetLeft, range: -20...80)
             insetSlider("右边距（负数变宽）", value: $store.kbInsetRight, range: -20...80)
             Picker("单手模式", selection: $store.oneHandedMode) {

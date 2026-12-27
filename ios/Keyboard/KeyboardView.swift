@@ -2592,10 +2592,13 @@ private final class KeyboardEffectsOverlayView: UIView {
                 let minR = min(kf.width, kf.height) * 0.25
                 let curR = minR + (maxR - minR) * CGFloat(easedExpand)
 
+                // 按下行程感（仿苹果原生）：按下时键面内缩下沉 + 高亮加深，松开随淡出回弹
+                let sink = CGFloat(easedExpand) * fadeAlpha
+                let sunkFrame = kf.insetBy(dx: 1.6 * sink, dy: 1.6 * sink)
                 ctx.saveGState()
-                let clipPath = UIBezierPath(roundedRect: kf, cornerRadius: ripple.cornerRadius)
+                let clipPath = UIBezierPath(roundedRect: sunkFrame, cornerRadius: max(2, ripple.cornerRadius - 1.6 * sink))
                 clipPath.addClip()
-                highlightColor.withAlphaComponent(min(0.55, baseAlpha * 2.2) * fadeAlpha).setFill()
+                highlightColor.withAlphaComponent(min(0.72, baseAlpha * 3.2) * fadeAlpha).setFill()
                 let circleRect = CGRect(
                     x: ripple.center.x - curR,
                     y: ripple.center.y - curR,
@@ -2603,6 +2606,11 @@ private final class KeyboardEffectsOverlayView: UIView {
                     height: curR * 2
                 )
                 UIBezierPath(ovalIn: circleRect).fill()
+                // 下沉描边：按下时键缘加一圈对比边，松开回弹消失
+                highlightColor.withAlphaComponent(min(0.85, baseAlpha * 3.8) * fadeAlpha).setStroke()
+                let edgePath = UIBezierPath(roundedRect: sunkFrame.insetBy(dx: 0.75, dy: 0.75), cornerRadius: max(2, ripple.cornerRadius - 1.6 * sink))
+                edgePath.lineWidth = 1.5
+                edgePath.stroke()
                 ctx.restoreGState()
             }
         }

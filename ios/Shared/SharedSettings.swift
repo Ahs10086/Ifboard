@@ -1730,7 +1730,7 @@ extension SharedSettings {
             next.keyboardHeightScalePercent = min(160, max(60, d.integer(forKey: PolishSettingsKey.keyboardHeightScalePercent)))
         }
         if d.object(forKey: PolishSettingsKey.kbInsetTop) != nil { next.kbInsetTop = min(60, max(-60, d.integer(forKey: PolishSettingsKey.kbInsetTop))) }
-        if d.object(forKey: PolishSettingsKey.kbInsetBottom) != nil { next.kbInsetBottom = min(60, max(-60, d.integer(forKey: PolishSettingsKey.kbInsetBottom))) }
+        if d.object(forKey: PolishSettingsKey.kbInsetBottom) != nil { next.kbInsetBottom = min(60, max(-80, d.integer(forKey: PolishSettingsKey.kbInsetBottom))) }
         if d.object(forKey: PolishSettingsKey.kbInsetLeft) != nil { next.kbInsetLeft = min(80, max(-20, d.integer(forKey: PolishSettingsKey.kbInsetLeft))) }
         if d.object(forKey: PolishSettingsKey.kbInsetRight) != nil { next.kbInsetRight = min(80, max(-20, d.integer(forKey: PolishSettingsKey.kbInsetRight))) }
         next.hideUnsupportedEmojis = (d.object(forKey: PolishSettingsKey.hideUnsupportedEmojis) != nil)
@@ -2082,7 +2082,7 @@ extension SharedSettings {
     }
     var kbInsetBottom: Int {
         get { ensurePolishCacheLoaded(); let box = PolishHotCacheBox.shared; box.lock.lock(); let v = box.values.kbInsetBottom; box.lock.unlock(); return v }
-        set { let c = min(60, max(-60, newValue)); ensurePolishCacheLoaded(); let box = PolishHotCacheBox.shared; box.lock.lock(); box.values.kbInsetBottom = c; box.lock.unlock(); defaults.set(c, forKey: PolishSettingsKey.kbInsetBottom) }
+        set { let c = min(60, max(-80, newValue)); ensurePolishCacheLoaded(); let box = PolishHotCacheBox.shared; box.lock.lock(); box.values.kbInsetBottom = c; box.lock.unlock(); defaults.set(c, forKey: PolishSettingsKey.kbInsetBottom) }
     }
     var kbInsetLeft: Int {
         get { ensurePolishCacheLoaded(); let box = PolishHotCacheBox.shared; box.lock.lock(); let v = box.values.kbInsetLeft; box.lock.unlock(); return v }

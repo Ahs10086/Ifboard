@@ -130,6 +130,7 @@ final class KeyboardViewController: UIInputViewController,
     private var resizeStartScale = 95
     private var resizeStartLeft = 0
     private var resizeStartRight = 0
+    private var resizeStartBottom = 0
     /// 拖动调节的预览边距：拖动/重置只改这里实时预览，点「确定」才写 SharedSettings（与高度一致）
     private var resizePreviewTop = 0
     private var resizePreviewBottom = 0
@@ -960,7 +961,7 @@ final class KeyboardViewController: UIInputViewController,
     }
 
     private func refreshResizeHint() {
-        resizeHintLabel.text = "高度 \(effectiveHeightScalePercent())% · 左边距 \(resizePreviewLeft) · 右边距 \(resizePreviewRight)"
+        resizeHintLabel.text = "高度 \(effectiveHeightScalePercent())% · 下边距 \(resizePreviewBottom) · 左边距 \(resizePreviewLeft) · 右边距 \(resizePreviewRight)"
     }
 
     private func showResizeOverlay() {
@@ -993,6 +994,7 @@ final class KeyboardViewController: UIInputViewController,
             resizeStartScale = sessionHeightScalePercent
             resizeStartLeft = resizePreviewLeft
             resizeStartRight = resizePreviewRight
+            resizeStartBottom = resizePreviewBottom
         case .changed:
             switch g.view?.tag {
             case 1: // 上边：往上拖变高、往下拖变矮（2pt ≈ 1%）
@@ -1004,10 +1006,12 @@ final class KeyboardViewController: UIInputViewController,
             case 3: // 右边：往左拖变窄、往右拖变宽
                 resizePreviewRight = min(80, max(-20, resizeStartRight - Int(tr.x.rounded())))
                 applyOneHandedLayout(s.oneHandedMode, animated: false)
-            case 4: // 中间圆盘：左右移动整个键盘
+            case 4: // 中间圆盘：左右移动 + 上下移动整个键盘（下拖下边距变负、键盘下移变矮，下限 -80 对齐苹果位置）
                 let dx = Int(tr.x.rounded())
                 resizePreviewLeft = min(80, max(-20, resizeStartLeft + dx))
                 resizePreviewRight = min(80, max(-20, resizeStartRight - dx))
+                resizePreviewBottom = min(60, max(-80, resizeStartBottom - Int(tr.y.rounded())))
+                updateKeyboardMetricsIfNeeded()
                 applyOneHandedLayout(s.oneHandedMode, animated: false)
             default:
                 break
