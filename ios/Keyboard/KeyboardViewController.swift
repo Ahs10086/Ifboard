@@ -3184,7 +3184,10 @@ final class KeyboardViewController: UIInputViewController,
         }
     }
 
-    /// 长按换行键：组词中先上屏当前拼音，再直接插入换行符，不走宿主的发送逻辑
+    /// 长按换行键：组词中先上屏当前拼音，再插入行分隔符 U+2028 换行。
+    /// 不用 "\n"：聊天类宿主（如 Muse）会把 insertText("\n") 拦截成发送，
+    /// U+2028 不含 "\n"，能绕过精确匹配/contains 检查，文本系统仍按行断开；
+    /// 代价是发出的文本里是行分隔符而非真换行，多数渲染端同样断行。
     func keyboardViewDidLongPressReturn(_ view: KeyboardView) {
         glideWordEnded()
         GlideAlternates.shared.clear()
@@ -3210,8 +3213,8 @@ final class KeyboardViewController: UIInputViewController,
             }
         }
         isUpdatingProxy = true
-        textDocumentProxy.insertText("\n")
-        inputUndoManager.recordInsert("\n")
+        textDocumentProxy.insertText("\u{2028}")
+        inputUndoManager.recordInsert("\u{2028}")
         isUpdatingProxy = false
         updateAutoCaps()
     }
