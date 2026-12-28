@@ -1546,11 +1546,13 @@ private final class EnglishSuggestionSlotButton: UIControl {
         addSubview(dividerView)
 
         let opticalOffset = CandidateTextOpticalMetrics.labelCenterYOffset(for: Self.slotFont, isCJK: false)
-        let backdropCY = backdropView.centerYAnchor.constraint(equalTo: topAnchor, constant: CandidateBarView.visualCenterY)
+        // 栏高恒 44pt，初始中线必须用 idleVisualCenterY(24)；旧 visualCenterY(62) 是 88pt 高栏遗留，
+        // 会把英文候选词沉到第一行按键上被玻璃糊住（setTallMode(false) 因中线未变会提前返回、救不回来）
+        let backdropCY = backdropView.centerYAnchor.constraint(equalTo: topAnchor, constant: CandidateBarView.idleVisualCenterY)
         backdropCenterY = backdropCY
-        let titleCY = titleLabel.centerYAnchor.constraint(equalTo: topAnchor, constant: CandidateBarView.visualCenterY + opticalOffset)
+        let titleCY = titleLabel.centerYAnchor.constraint(equalTo: topAnchor, constant: CandidateBarView.idleVisualCenterY + opticalOffset)
         titleCenterY = titleCY
-        let dividerCY = dividerView.centerYAnchor.constraint(equalTo: topAnchor, constant: CandidateBarView.visualCenterY)
+        let dividerCY = dividerView.centerYAnchor.constraint(equalTo: topAnchor, constant: CandidateBarView.idleVisualCenterY)
         dividerCenterY = dividerCY
         NSLayoutConstraint.activate([
             backdropView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 4),
