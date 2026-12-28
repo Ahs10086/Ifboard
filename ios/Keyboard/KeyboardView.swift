@@ -37,6 +37,8 @@ protocol KeyboardViewDelegate: AnyObject {
     func keyboardViewDidTapBackspace(_ view: KeyboardView)
     func keyboardViewDidTapSpace(_ view: KeyboardView)
     func keyboardViewDidTapReturn(_ view: KeyboardView)
+    /// 长按换行键：直接插入换行符，绕过宿主 App 的发送
+    func keyboardViewDidLongPressReturn(_ view: KeyboardView)
     func keyboardViewDidTapLangSwitch(_ view: KeyboardView)
     func keyboardViewDidTapGlobe(_ view: KeyboardView)
 
@@ -2130,6 +2132,15 @@ final class KeyboardView: UIView {
             scheduleLongPress(touch: touch, state: state) { [weak self] in
                 guard let self else { return }
                 self.presentInputModePickerPopup(for: state)
+            }
+
+        case .ret:
+            // 长按换行：到时即插入换行并消费本次触摸，松手不再触发短按发送
+            scheduleLongPress(touch: touch, state: state) { [weak self] in
+                guard let self else { return }
+                state.mode = .longPressConsumed
+                self.delegate?.keyboardViewDidTriggerSelectionHaptic(self)
+                self.delegate?.keyboardViewDidLongPressReturn(self)
             }
 
         default:

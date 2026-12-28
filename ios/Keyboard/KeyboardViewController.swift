@@ -3184,6 +3184,38 @@ final class KeyboardViewController: UIInputViewController,
         }
     }
 
+    /// 长按换行键：组词中先上屏当前拼音，再直接插入换行符，不走宿主的发送逻辑
+    func keyboardViewDidLongPressReturn(_ view: KeyboardView) {
+        glideWordEnded()
+        GlideAlternates.shared.clear()
+        clearEnglishGlideAlternatesIfNeeded()
+        clearEnglishSuggestions()
+        TypoCorrector.shared.clear()
+        autoSpaceEngine.reset()
+        englishAssist.onOtherKeyInput()
+        if engineReady && isComposingCached {
+            let raw = rime.rawInput() ?? rime.preedit() ?? ""
+            let batch = isGridExpanded ? Self.expandCandidateBatch : Self.initialCandidateBatch
+            let snapshot = rime.processKey(0xff0d, mask: 0, candidateLimit: UInt(batch))
+            if let commit = snapshot.commitText, !commit.isEmpty {
+                applyRimeSnapshot(snapshot)
+            } else {
+                rime.clearComposition()
+                isComposingCached = false
+                if !raw.isEmpty {
+                    insertProcessedText(raw, allowAutoSpace: false)
+                    hasMarkedText = false
+                }
+                syncRimeState()
+            }
+        }
+        isUpdatingProxy = true
+        textDocumentProxy.insertText("\n")
+        inputUndoManager.recordInsert("\n")
+        isUpdatingProxy = false
+        updateAutoCaps()
+    }
+
     func keyboardViewDidTapLangSwitch(_ view: KeyboardView) {
         switch SharedSettings.shared.langSwitchKeyBehavior {
         case .toggleAscii:
