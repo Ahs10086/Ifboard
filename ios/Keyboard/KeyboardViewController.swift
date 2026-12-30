@@ -194,6 +194,7 @@ final class KeyboardViewController: UIInputViewController,
     private var loadedCandidates: [RimeCandidateItem] = []
     private var displayedCandidates: [CandidateDisplayItem] = []
     private var hasMoreCandidates = false
+    private var isLoadingMoreCandidates = false
     /// 引擎就绪前按下的键，就绪后按顺序补上（空格、回车也要排队，否则会抢到字母前面去）
     private enum PendingKey {
         case text(String)
@@ -1999,7 +2000,9 @@ final class KeyboardViewController: UIInputViewController,
     }
 
     private func loadMoreCandidates(batchSize: Int) {
-        guard engineReady && hasMoreCandidates && isComposingCached else { return }
+        guard !isLoadingMoreCandidates, engineReady && hasMoreCandidates && isComposingCached else { return }
+        isLoadingMoreCandidates = true
+        defer { isLoadingMoreCandidates = false }
         var more: ObjCBool = false
         let next = rime.candidates(from: UInt(loadedCandidates.count), limit: UInt(batchSize), hasMore: &more)
         hasMoreCandidates = more.boolValue

@@ -355,6 +355,29 @@ final class GlideTypoCoreTests: XCTestCase {
         let s8 = tc3.suggest(rimeCandidateTexts: ["天起", "天气"], geometry: g)
         XCTAssertEqual(s8.first?.word, "天气")
         tc3.clearContextLearning()
+
+        // 多打字母：wiyule（无语了误入 i）整句须进前二
+        let tc4 = makeCorrector(mode: .pinyin)
+        tc4.noteCommitted(word: "无语了")
+        for ch in "wiyule" { tap(tc4, ch, g: g) }
+        let s9 = tc4.suggest(rimeCandidateTexts: ["我", "问"], geometry: g)
+        XCTAssertTrue(s9.prefix(2).contains { $0.word == "无语了" },
+                      "wiyule 变体未进前二: \(s9.map { $0.word })")
+
+        // 干净完整输入不被变体插队：houxuanci / cuoluan 候选顺序归 Rime
+        let tc5 = makeCorrector(mode: .pinyin)
+        tc5.noteCommitted(word: "候选")
+        for ch in "houxuanci" { tap(tc5, ch, g: g) }
+        let s10 = tc5.suggest(rimeCandidateTexts: ["候选词", "后续词"], geometry: g)
+        XCTAssertFalse(s10.contains { $0.word == "手续按此" },
+                       "houxuanci 被变体插队: \(s10.map { $0.word })")
+        XCTAssertFalse(s10.contains { $0.promotePrimary })
+        tc5.clear()
+        for ch in "cuoluan" { tap(tc5, ch, g: g) }
+        let s11 = tc5.suggest(rimeCandidateTexts: ["错乱", "错路"], geometry: g)
+        XCTAssertFalse(s11.contains { $0.word == "锅炉按" },
+                       "cuoluan 被变体插队: \(s11.map { $0.word })")
+        XCTAssertFalse(s11.contains { $0.promotePrimary })
     }
 
     // MARK: - 5. 触摸习惯学习、限幅、JSON 持久化与云同步合并（对齐安卓 TypoCorrectorSyncTest）

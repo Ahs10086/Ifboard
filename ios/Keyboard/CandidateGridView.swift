@@ -85,7 +85,7 @@ final class CandidateGridView: UIView, UICollectionViewDataSource, UICollectionV
             hasMoreCandidates = false
             return
         }
-        let isAppend = !resetScroll && items.count > oldCount && oldCount > 0
+        let isAppend = !resetScroll && items.count > oldCount && oldCount > 0 && Array(items.prefix(oldCount)) == candidates
         if isAppend {
             let appended = items[oldCount..<items.count]
             candidates = items

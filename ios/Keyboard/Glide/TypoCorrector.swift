@@ -401,6 +401,8 @@ public final class TypoCorrector {
         cacheLock.lock()
         reverseDictId = nil
         reverseDictMap = [:]
+        syllablePrefixes = []
+        prefixSyllablesCount = -1
         cacheLock.unlock()
     }
 
@@ -1331,12 +1333,15 @@ public final class TypoCorrector {
             // 变体分高于原拼音整句分时以非置顶插入（Rime 首选仍第一，
             // 高频变体进候选前列，如 han→干）；干净打对时原句分最高，
             // 变体分压不过，不插入、不翻转（如 gan 本身、tan 不被翻）。
+            let variantGateOpen = invalid || rimeTopIncomplete || complete >= 4
             if let first = sentence.first, !st.contextWords.isEmpty,
+               variantGateOpen || first.code == typed,
                Self.contextBonus(st, prev: st.contextWords.last, word: first.word) >= 2.0,
                first.word != topText {
                 return sentence
             }
-            if let first = sentence.first,
+            if variantGateOpen,
+               let first = sentence.first,
                let literal = raw.first(where: { $0.code == typed }),
                first.score > literal.score {
                 return sentence.prefix(3).map {
@@ -1488,13 +1493,13 @@ public final class TypoCorrector {
                 guard abs(kx - tx) <= 1.2 && abs(ky - ty) <= 1.2 else { continue }
                 var v = bytes
                 v[i] = UInt8(97 + k)
-                let spatial = max((tapLogLik(taps[i], key: k, st) - typedLl) * freqWeight, -1.0)
+                let spatial = max((tapLogLik(taps[i], key: k, st) - typedLl) * freqWeight, -0.3)
                 consider(v, penalty: 0.8, spatial: spatial)
             }
             // 多打一个字母
             var del = bytes
             del.remove(at: i)
-            consider(del, penalty: 1.0, spatial: 0)
+            consider(del, penalty: 1.5, spatial: 0)
             // 顺序颠倒
             if i < n - 1 && bytes[i] != bytes[i + 1] {
                 var sw = bytes
@@ -1502,12 +1507,14 @@ public final class TypoCorrector {
                 consider(sw, penalty: 0.8, spatial: 0)
             }
         }
-        // 漏打一个字母
-        for i in 0...n {
-            for ch in UInt8(97)...UInt8(122) {
-                var v = bytes
-                v.insert(ch, at: i)
-                consider(v, penalty: 0.6, spatial: 0)
+        // 漏打一个字母（长串剪枝：变体数 26×(n+1)，n>14 跳过防分配尖峰）
+        if n <= 14 {
+            for i in 0...n {
+                for ch in UInt8(97)...UInt8(122) {
+                    var v = bytes
+                    v.insert(ch, at: i)
+                    consider(v, penalty: 2.0, spatial: 0)
+                }
             }
         }
 

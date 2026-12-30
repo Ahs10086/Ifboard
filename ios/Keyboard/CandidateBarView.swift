@@ -861,7 +861,7 @@ final class CandidateBarView: UIView, UICollectionViewDataSource, UICollectionVi
             return
         }
 
-        let isAppend = !resetScroll && items.count > oldCount && oldCount > 0
+        let isAppend = !resetScroll && items.count > oldCount && oldCount > 0 && Array(items.prefix(oldCount)) == candidates
         if isAppend {
             let appended = items[oldCount..<items.count]
             candidates = items
@@ -1232,7 +1232,10 @@ final class CandidateBarView: UIView, UICollectionViewDataSource, UICollectionVi
 
         // 接近尾部时自动触发分页加载更多候选
         if hasMoreCandidates && indexPath.item >= candidates.count - 4 {
-            delegate?.candidateBarNeedsMoreCandidates(self)
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.delegate?.candidateBarNeedsMoreCandidates(self)
+            }
         }
         return cell
     }
