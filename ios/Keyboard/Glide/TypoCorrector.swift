@@ -1147,13 +1147,15 @@ public final class TypoCorrector {
 
         let complete = pinyinSyllableCountLocked(typed)
         let invalid = complete < 0 && pinyinSyllableCountLocked(typed, allowPartialLast: true) < 0
-        // 还在打最后一个音节中途：不打扰
-        if complete < 0 && !invalid { return [] }
+        // 还在打最后一个音节中途：不打扰（长串漏末字母也要能整句联想，n>=10 豁免）
+        if complete < 0 && !invalid && n < 10 { return [] }
         // 单个合法音节不纠
         if complete == 1 { return [] }
 
         let topText = rimeCandidateTexts.first ?? ""
-        let rimeTopIncomplete = rimeCandidateTexts.isEmpty || (complete > 0 && Self.cjkCount(topText) < complete)
+        let rimeTopIncomplete = rimeCandidateTexts.isEmpty
+            || (complete > 0 && Self.cjkCount(topText) < complete)
+            || (complete < 0 && n >= 10 && Self.cjkCount(topText) * 3 < n)
         let promotePrimary = invalid || rimeTopIncomplete
 
         // 整句容错：纠错字典只有 ≤4 字词，长句中间错一位旧路径联想不出来。
@@ -1274,7 +1276,7 @@ public final class TypoCorrector {
                     let sub = String(decoding: code[i..<(i + len)], as: UTF8.self)
                     guard let idx = codeToIdx[sub] else { continue }
                     // 词频先验约 9~14.5，每词扣 15 近似对数概率，长词整句才胜过碎词拼接
-                    let sc = dpScore[i] + dict.freq[idx] - 15.0
+                    let sc = dpScore[i] + dict.freq[idx] + (dict.user?[idx] ?? 0) - 16.0
                     if sc > dpScore[i + len] {
                         dpScore[i + len] = sc
                         dpWord[i + len] = dpWord[i] + dict.outputs[idx]
@@ -1298,21 +1300,26 @@ public final class TypoCorrector {
         for i in 0..<n {
             let typedKey = Int(bytes[i] - 97)
             let typedLl = tapLogLik(taps[i], key: typedKey, st)
-            // 邻键错位：只考虑落点附近的键，空间似然差加权
-            for kc in keyCandidates(taps[i], st) where kc.k != typedKey {
+            // 邻键错位：按几何邻键生成（整键按错时落点在错键中心，keyCandidates 会把目标键剪掉）；
+            // 空间项封顶，贴边落点加分、中心落点不重罚
+            let (tx, ty) = center(typedKey, geometry: st.geom)
+            for k in 0..<26 where k != typedKey {
+                let (kx, ky) = center(k, geometry: st.geom)
+                guard abs(kx - tx) <= 1.2 && abs(ky - ty) <= 1.2 else { continue }
                 var v = bytes
-                v[i] = UInt8(97 + kc.k)
-                consider(v, penalty: 0.8, spatial: (kc.ll - typedLl) * freqWeight)
+                v[i] = UInt8(97 + k)
+                let spatial = max((tapLogLik(taps[i], key: k, st) - typedLl) * freqWeight, -1.0)
+                consider(v, penalty: 0.8, spatial: spatial)
             }
             // 多打一个字母
             var del = bytes
             del.remove(at: i)
-            consider(del, penalty: 2.2, spatial: 0)
+            consider(del, penalty: 1.0, spatial: 0)
             // 顺序颠倒
             if i < n - 1 && bytes[i] != bytes[i + 1] {
                 var sw = bytes
                 sw.swapAt(i, i + 1)
-                consider(sw, penalty: 1.8, spatial: 0)
+                consider(sw, penalty: 0.8, spatial: 0)
             }
         }
         // 漏打一个字母
@@ -1320,12 +1327,12 @@ public final class TypoCorrector {
             for ch in UInt8(97)...UInt8(122) {
                 var v = bytes
                 v.insert(ch, at: i)
-                consider(v, penalty: 1.6, spatial: 0)
+                consider(v, penalty: 0.6, spatial: 0)
             }
         }
 
         return best
-            .filter { $0.value.score > -11 && cjkCount($0.key) >= 3 }
+            .filter { $0.value.score > -4.0 * Float(cjkCount($0.key)) - 4 && cjkCount($0.key) >= 3 }
             .sorted { $0.value.score > $1.value.score }
             .prefix(4)
             .map { Suggestion(word: $0.key, code: $0.value.code, promotePrimary: true, score: $0.value.score) }
