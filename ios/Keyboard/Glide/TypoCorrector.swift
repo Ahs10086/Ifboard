@@ -1162,11 +1162,23 @@ public final class TypoCorrector {
         // 生成一字之差的拼音变体（邻键错位/漏字母/多字母/顺序颠倒），
         // 用字典分词打分拼整句，Rime 首选不完整或拼音切不开时整句排第一。
         if n >= 6 && (promotePrimary || complete >= 4) {
-            let sentence = Self.sentenceSuggestions(st, typed: typed, dict: dict, codeToIdx: codeToIdx)
+            let raw = Self.sentenceSuggestions(st, typed: typed, dict: dict, codeToIdx: codeToIdx)
+            let sentence = raw
                 .filter { $0.word != topText && !st.declined.contains(Self.declinedKey(st.mode, typed, $0.code)) }
             if let first = sentence.first,
                promotePrimary || Self.cjkCount(first.word) > Self.cjkCount(topText) {
                 return sentence
+            }
+            // 合法整句也不例外：邻键变体整句按词频打分参与排名。
+            // 变体分高于原拼音整句分时以非置顶插入（Rime 首选仍第一，
+            // 高频变体进候选前列，如 han→干）；干净打对时原句分最高，
+            // 变体分压不过，不插入、不翻转（如 gan 本身、tan 不被翻）。
+            if let first = sentence.first,
+               let literal = raw.first(where: { $0.code == typed }),
+               first.score > literal.score {
+                return sentence.prefix(3).map {
+                    Suggestion(word: $0.word, code: $0.code, promotePrimary: false, score: $0.score)
+                }
             }
         }
         guard n <= 14 else { return [] }

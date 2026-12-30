@@ -298,6 +298,13 @@ final class CandidateBarView: UIView, UICollectionViewDataSource, UICollectionVi
 
     required init?(coder: NSCoder) { fatalError() }
 
+    /// 候选栏区域内触摸一律由候选栏消费，空白处也不穿透到下层键盘，
+    /// 滑动候选绝不落到地球键/中英键等切换路径上
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        guard bounds.contains(point), !isHidden, alpha > 0.01 else { return nil }
+        return super.hitTest(point, with: event) ?? self
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         if abs(bounds.width - lastLayoutWidth) > 0.5 {
@@ -310,6 +317,9 @@ final class CandidateBarView: UIView, UICollectionViewDataSource, UICollectionVi
         collectionView.backgroundColor = .clear
         collectionView.showsHorizontalScrollIndicator = false
         collectionView.alwaysBounceHorizontal = true
+        // 候选栏只横向滚动：方向锁定后斜滑/下滑不被当成纵向手势，
+        // 避免滑动候选时误触收起/切换键盘
+        collectionView.isDirectionalLockEnabled = true
         collectionView.dataSource = self
         collectionView.delegate = self
         collectionView.register(CandidateBarCell.self, forCellWithReuseIdentifier: CandidateBarCell.reuseID)
@@ -321,9 +331,7 @@ final class CandidateBarView: UIView, UICollectionViewDataSource, UICollectionVi
 
         expandButton.translatesAutoresizingMaskIntoConstraints = false
         expandButton.addTarget(self, action: #selector(handleExpandTap), for: .touchUpInside)
-        let expandSwipeDown = UISwipeGestureRecognizer(target: self, action: #selector(handleDismissSwipeDown))
-        expandSwipeDown.direction = .down
-        expandButton.addGestureRecognizer(expandSwipeDown)
+        // 展开只点箭头：去掉下滑收起手势，候选栏区域内任何滑动都不收起/切换键盘
         addSubview(expandButton)
 
         // 保留隐藏的 modeButton 兼容旧代理签名
@@ -439,12 +447,7 @@ final class CandidateBarView: UIView, UICollectionViewDataSource, UICollectionVi
         dismissButton.translatesAutoresizingMaskIntoConstraints = false
         dismissButton.accessibilityLabel = "收起键盘"
         dismissButton.addTarget(self, action: #selector(handleDismissTap), for: .touchUpInside)
-        let dismissSwipeDown = UISwipeGestureRecognizer(target: self, action: #selector(handleDismissSwipeDown))
-        dismissSwipeDown.direction = .down
-        dismissButton.addGestureRecognizer(dismissSwipeDown)
-        let dismissSwipeLeft = UISwipeGestureRecognizer(target: self, action: #selector(handleDismissSwipeLeft))
-        dismissSwipeLeft.direction = .left
-        dismissButton.addGestureRecognizer(dismissSwipeLeft)
+        // 收起只点按：去掉下滑/左滑手势，候选栏滑动不触发收起
         idleBarView.addSubview(dismissButton)
 
         buttonsStack.axis = .horizontal
@@ -1157,14 +1160,6 @@ final class CandidateBarView: UIView, UICollectionViewDataSource, UICollectionVi
 
     @objc private func handleDismissTap() {
         delegate?.candidateBarDidTapDismissKeyboard(self)
-    }
-
-    @objc private func handleDismissSwipeDown() {
-        delegate?.candidateBarDidTapDismissKeyboard(self)
-    }
-
-    @objc private func handleDismissSwipeLeft() {
-        delegate?.candidateBarDidRequestShowPasswordNumberRow(self)
     }
 
     @objc private func handleTranslateTap() {

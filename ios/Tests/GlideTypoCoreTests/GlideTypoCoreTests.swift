@@ -310,6 +310,34 @@ final class GlideTypoCoreTests: XCTestCase {
         for ch in "nizaiganshene" { tap(tc, ch, g: g) }
         let s2 = tc.suggest(rimeCandidateTexts: ["你在"], geometry: g)
         XCTAssertEqual(s2.first?.word, "你在干什么")
+
+        // 合法整句也不例外：g 整键误按 h（nizaihanshenme），
+        // Rime 首选「你在喊什么」完整时高频变体「你在干什么」须进前二
+        tc.clear()
+        for ch in "nizaihanshenme" { tap(tc, ch, g: g) }
+        let s3 = tc.suggest(rimeCandidateTexts: ["你在喊什么", "你在"], geometry: g)
+        XCTAssertTrue(s3.prefix(2).contains { $0.word == "你在干什么" },
+                      "han 变体未进前二: \(s3.map { $0.word })")
+        XCTAssertEqual(s3.first?.promotePrimary, false)
+
+        // 干净打对不翻转：nizaiganshenme 不插入变体抢位
+        tc.clear()
+        for ch in "nizaiganshenme" { tap(tc, ch, g: g) }
+        let s4 = tc.suggest(rimeCandidateTexts: ["你在干什么", "你在"], geometry: g)
+        XCTAssertFalse(s4.contains { $0.promotePrimary })
+
+        // 谈什么不被误翻：变体只能非置顶插入，首选仍归 Rime
+        tc.clear()
+        for ch in "nizaitanshenme" { tap(tc, ch, g: g) }
+        let s5 = tc.suggest(rimeCandidateTexts: ["你在谈什么", "你在"], geometry: g)
+        XCTAssertFalse(s5.contains { $0.promotePrimary })
+
+        // 一处邻键错位切分全乱：qi 误打 wi 连写，整句须进前二
+        tc.clear()
+        for ch in "jintiantianwizenmeyang" { tap(tc, ch, g: g) }
+        let s6 = tc.suggest(rimeCandidateTexts: ["井天天玩", "今天"], geometry: g)
+        XCTAssertTrue(s6.prefix(2).contains { $0.word == "今天天气怎么样" },
+                      "wi 变体未进前二: \(s6.map { $0.word })")
     }
 
     // MARK: - 5. 触摸习惯学习、限幅、JSON 持久化与云同步合并（对齐安卓 TypoCorrectorSyncTest）
