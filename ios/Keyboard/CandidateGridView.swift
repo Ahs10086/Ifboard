@@ -31,6 +31,7 @@ final class CandidateGridView: UIView, UICollectionViewDataSource, UICollectionV
     private var candidates: [CandidateDisplayItem] = []
     private var cachedItemWidths: [CGFloat] = []
     private var hasMoreCandidates: Bool = false
+    private var loadMorePending: Bool = false
     private var currentTheme: IfboardTheme = KeyStyle.theme(false)
     private var lastLayoutWidth: CGFloat = 0
     private let collectionView: UICollectionView
@@ -80,6 +81,7 @@ final class CandidateGridView: UIView, UICollectionViewDataSource, UICollectionV
     }
 
     func updateCandidates(_ items: [CandidateDisplayItem], hasMore: Bool, resetScroll: Bool) {
+        loadMorePending = false
         let oldCount = candidates.count
         if items.isEmpty && oldCount == 0 {
             hasMoreCandidates = false
@@ -133,6 +135,7 @@ final class CandidateGridView: UIView, UICollectionViewDataSource, UICollectionV
 
     func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
         let cell = collectionView.dequeueReusableCell(withReuseIdentifier: CandidateGridCell.reuseID, for: indexPath) as! CandidateGridCell
+        guard indexPath.item >= 0, indexPath.item < candidates.count else { return cell }
         let item = candidates[indexPath.item]
         cell.configure(
             text: item.text,
@@ -141,8 +144,12 @@ final class CandidateGridView: UIView, UICollectionViewDataSource, UICollectionV
             theme: currentTheme
         )
 
-        if hasMoreCandidates && indexPath.item >= candidates.count - 12 {
-            delegate?.candidateGridNeedsMoreCandidates(self)
+        if hasMoreCandidates && !loadMorePending && indexPath.item >= candidates.count - 12 {
+            loadMorePending = true
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.delegate?.candidateGridNeedsMoreCandidates(self)
+            }
         }
         return cell
     }
@@ -166,6 +173,9 @@ final class CandidateGridView: UIView, UICollectionViewDataSource, UICollectionV
     func collectionView(_ collectionView: UICollectionView,
                         layout collectionViewLayout: UICollectionViewLayout,
                         sizeForItemAt indexPath: IndexPath) -> CGSize {
+        guard indexPath.item >= 0, indexPath.item < candidates.count else {
+            return CGSize(width: 60, height: 42)
+        }
         let item = candidates[indexPath.item]
         let available = max(120, collectionView.bounds.width - 8)
         // 每行按配置的列数对齐（对齐安卓默认竖屏 6 列 / 横屏 8 列），长词自动跨多列
