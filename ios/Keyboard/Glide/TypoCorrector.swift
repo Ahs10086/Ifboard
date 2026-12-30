@@ -116,7 +116,7 @@ public final class TypoCorrector {
 
     public static let learnRate: Float = 0.06
     public static let maxOffset: Float = 0.32
-    public static let maxTaps = 16
+    public static let maxTaps = 32
 
     public static let touchModelDirName = "_touch_model"
     public static let touchModelFileName = "touch_model.json"
@@ -1141,7 +1141,7 @@ public final class TypoCorrector {
             return []
         }
         let n = taps.count
-        guard n >= 2 && n <= 14 else { return [] }
+        guard n >= 2 && n <= 28 else { return [] }
         let typed = st.typed
         let typedBytes = Array(typed.utf8)
 
@@ -1155,6 +1155,19 @@ public final class TypoCorrector {
         let topText = rimeCandidateTexts.first ?? ""
         let rimeTopIncomplete = rimeCandidateTexts.isEmpty || (complete > 0 && Self.cjkCount(topText) < complete)
         let promotePrimary = invalid || rimeTopIncomplete
+
+        // 整句容错：纠错字典只有 ≤4 字词，长句中间错一位旧路径联想不出来。
+        // 生成一字之差的拼音变体（邻键错位/漏字母/多字母/顺序颠倒），
+        // 用字典分词打分拼整句，Rime 首选不完整或拼音切不开时整句排第一。
+        if n >= 6 && (promotePrimary || complete >= 4) {
+            let sentence = Self.sentenceSuggestions(st, typed: typed, dict: dict, codeToIdx: codeToIdx)
+                .filter { $0.word != topText && !st.declined.contains(Self.declinedKey(st.mode, typed, $0.code)) }
+            if let first = sentence.first,
+               promotePrimary || Self.cjkCount(first.word) > Self.cjkCount(topText) {
+                return sentence
+            }
+        }
+        guard n <= 14 else { return [] }
 
         var literalLl: Float = 0
         for i in 0..<n {
@@ -1235,6 +1248,87 @@ public final class TypoCorrector {
             }
         }
         return out.map { Partial(code: $0.key, ll: $0.value) }
+    }
+
+    /// 整句容错：一字之差变体 + 字典分词。打分经错打样例校准
+    /// （nizaiganshenme 任意一位换邻键，首选仍为「你在干什么」）。
+    private static func sentenceSuggestions(
+        _ st: SearchState,
+        typed: String,
+        dict: GlideTyping.Dict,
+        codeToIdx: [String: Int]
+    ) -> [Suggestion] {
+        let taps = st.taps
+        let n = taps.count
+        let bytes = Array(typed.utf8)
+        guard bytes.count == n else { return [] }
+
+        func segment(_ code: [UInt8]) -> (score: Float, word: String)? {
+            let m = code.count
+            var dpScore = [Float](repeating: -.greatestFiniteMagnitude, count: m + 1)
+            var dpWord = [String](repeating: "", count: m + 1)
+            dpScore[0] = 0
+            for i in 0..<m where dpScore[i] > -.greatestFiniteMagnitude / 2 {
+                let maxLen = min(18, m - i)
+                for len in 1...maxLen {
+                    let sub = String(decoding: code[i..<(i + len)], as: UTF8.self)
+                    guard let idx = codeToIdx[sub] else { continue }
+                    // 词频先验约 9~14.5，每词扣 15 近似对数概率，长词整句才胜过碎词拼接
+                    let sc = dpScore[i] + dict.freq[idx] - 15.0
+                    if sc > dpScore[i + len] {
+                        dpScore[i + len] = sc
+                        dpWord[i + len] = dpWord[i] + dict.outputs[idx]
+                    }
+                }
+            }
+            guard dpScore[m] > -.greatestFiniteMagnitude / 2, !dpWord[m].isEmpty else { return nil }
+            return (dpScore[m], dpWord[m])
+        }
+
+        var best: [String: (score: Float, code: String)] = [:]
+        func consider(_ code: [UInt8], penalty: Float, spatial: Float) {
+            guard let seg = segment(code) else { return }
+            let score = seg.score - penalty + spatial
+            let codeStr = String(decoding: code, as: UTF8.self)
+            if let old = best[seg.word], old.score >= score { return }
+            best[seg.word] = (score, codeStr)
+        }
+
+        consider(bytes, penalty: 0, spatial: 0)
+        for i in 0..<n {
+            let typedKey = Int(bytes[i] - 97)
+            let typedLl = tapLogLik(taps[i], key: typedKey, st)
+            // 邻键错位：只考虑落点附近的键，空间似然差加权
+            for kc in keyCandidates(taps[i], st) where kc.k != typedKey {
+                var v = bytes
+                v[i] = UInt8(97 + kc.k)
+                consider(v, penalty: 0.8, spatial: (kc.ll - typedLl) * freqWeight)
+            }
+            // 多打一个字母
+            var del = bytes
+            del.remove(at: i)
+            consider(del, penalty: 2.2, spatial: 0)
+            // 顺序颠倒
+            if i < n - 1 && bytes[i] != bytes[i + 1] {
+                var sw = bytes
+                sw.swapAt(i, i + 1)
+                consider(sw, penalty: 1.8, spatial: 0)
+            }
+        }
+        // 漏打一个字母
+        for i in 0...n {
+            for ch in UInt8(97)...UInt8(122) {
+                var v = bytes
+                v.insert(ch, at: i)
+                consider(v, penalty: 1.6, spatial: 0)
+            }
+        }
+
+        return best
+            .filter { $0.value.score > -11 && cjkCount($0.key) >= 3 }
+            .sorted { $0.value.score > $1.value.score }
+            .prefix(4)
+            .map { Suggestion(word: $0.key, code: $0.value.code, promotePrimary: true, score: $0.value.score) }
     }
 
     private static func isCode(_ sorted: [String], _ code: String) -> Bool {

@@ -1488,7 +1488,8 @@ final class KeyboardView: UIView {
     }
 
     private func keyIndex(at p: CGPoint, strict: Bool = false) -> Int? {
-        guard p.y > layoutMetrics.candidateBarHeight else { return nil }
+        // 候选栏与第一排键之间的缝隙不映射成字母键：候选栏滑动时落点偏低会误触第一排
+        guard p.y > layoutMetrics.candidateBarHeight + layoutMetrics.topInset else { return nil }
         // iPad 分体模式下，点按中间空白区绝不误触任何按键（不做最近邻回退）
         if !splitGapRect.isEmpty && splitGapRect.contains(p) {
             return nil
@@ -1924,7 +1925,13 @@ final class KeyboardView: UIView {
                 }
                 previewPool.dismiss(id: state.previewId, immediate: false)
                 let expanded = state.keyFrame.insetBy(dx: -24, dy: -24)
-                if expanded.contains(p) || !isFastTypable(state.keyKind) {
+                // 中英/地球键滑走松手不提交：防止滑到候选栏松手误切输入法
+                let isSwitchKey: Bool
+                switch state.keyKind {
+                case .langSwitch, .globe: isSwitchKey = true
+                default: isSwitchKey = false
+                }
+                if expanded.contains(p) || (!isFastTypable(state.keyKind) && !isSwitchKey) {
                     commitNormal(state)
                     delegate?.keyboardViewDidReleaseKey(self)
                 }

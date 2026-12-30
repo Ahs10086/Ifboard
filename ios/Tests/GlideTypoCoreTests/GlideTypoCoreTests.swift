@@ -292,6 +292,26 @@ final class GlideTypoCoreTests: XCTestCase {
         XCTAssertTrue(tc.suggest(rimeCandidateTexts: ["中"], geometry: g).isEmpty)
     }
 
+    func testSentenceTypoCorrection() throws {
+        try XCTSkipUnless(Self.realGlide.isReady(.pinyin), "RimeData pinyin dict not found")
+        let g = Self.makeQwertyGeometry()
+        let tc = makeCorrector(mode: .pinyin)
+
+        // 整句中间邻键错位：nizaiganshenme 的 g 落到 h 左侧，整句仍置顶
+        for ch in "nizai" { tap(tc, ch, g: g) }
+        tap(tc, "h", dx: -0.42, g: g)
+        for ch in "anshenme" { tap(tc, ch, g: g) }
+        let s1 = tc.suggest(rimeCandidateTexts: ["你在"], geometry: g)
+        XCTAssertEqual(s1.first?.word, "你在干什么")
+        XCTAssertEqual(s1.first?.promotePrimary, true)
+
+        // 整句漏字母：nizaiganshene（漏 m）仍联想整句
+        tc.clear()
+        for ch in "nizaiganshene" { tap(tc, ch, g: g) }
+        let s2 = tc.suggest(rimeCandidateTexts: ["你在"], geometry: g)
+        XCTAssertEqual(s2.first?.word, "你在干什么")
+    }
+
     // MARK: - 5. 触摸习惯学习、限幅、JSON 持久化与云同步合并（对齐安卓 TypoCorrectorSyncTest）
 
     func testOnlineLearningClampingAndEngineCandidateReverseLookup() throws {
