@@ -1332,7 +1332,7 @@ public final class TypoCorrector {
             // 高频变体进候选前列，如 han→干）；干净打对时原句分最高，
             // 变体分压不过，不插入、不翻转（如 gan 本身、tan 不被翻）。
             if let first = sentence.first, !st.contextWords.isEmpty,
-               contextBonus(st, prev: st.contextWords.last, word: first.word) >= 2.0,
+               Self.contextBonus(st, prev: st.contextWords.last, word: first.word) >= 2.0,
                first.word != topText {
                 return sentence
             }
@@ -1571,7 +1571,7 @@ public final class TypoCorrector {
             guard let idx = codeToIdx[item.code] else { continue }
             let word = dict.outputs[idx]
             let freq = dict.freq[idx] + (user?[idx] ?? 0)
-                + contextBonus(st, prev: st.contextWords.last, word: word) / max(Self.freqWeight, 0.01)
+                + Self.contextBonus(st, prev: st.contextWords.last, word: word) / max(Self.freqWeight, 0.01)
             if word == topWord { topScore = max(topScore, item.ll - literalLl + Self.freqWeight * (freq - literalPrior)) }
             if !wordOk(word) || seenWords.contains(word) { continue }
             let spatialDrop = literalLl - item.ll
