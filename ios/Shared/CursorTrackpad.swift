@@ -207,8 +207,8 @@ public final class TwoFingerPad {
 
     public init(
         slop: Double = 14.0,
-        stepX: Double = 12.0,
-        stepY: Double = 26.0,
+        stepX: Double = 16.0,
+        stepY: Double = 34.0,
         secondFingerWindowMs: Int64 = 250
     ) {
         self.slop = slop
@@ -332,17 +332,17 @@ public final class TabletTwoFingerGestureEngine {
 
         public var stepX: Double {
             switch self {
-            case .low: return 15.0
-            case .standard: return 12.0
-            case .high: return 9.0
+            case .low: return 20.0
+            case .standard: return 16.0
+            case .high: return 12.0
             }
         }
 
         public var stepY: Double {
             switch self {
-            case .low: return 30.0
-            case .standard: return 26.0
-            case .high: return 21.0
+            case .low: return 38.0
+            case .standard: return 34.0
+            case .high: return 28.0
             }
         }
     }

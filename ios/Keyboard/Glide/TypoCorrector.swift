@@ -94,8 +94,8 @@ public final class TypoCorrector {
 
     // MARK: - 空间模型常量（与安卓 TypoCorrector.kt 逐项一致）
 
-    public static let sigmaX: Float = 0.30
-    public static let sigmaY: Float = 0.27
+    public static let sigmaX: Float = 0.40
+    public static let sigmaY: Float = 0.35
     private static let maxTapDrop: Float = 4.0
     public static let freqWeight: Float = 0.55
     private static let maxPairsPerSyllable = 8
@@ -109,9 +109,9 @@ public final class TypoCorrector {
     public var promoteMinRatio: Float = 2.0
 
     /// 打反、漏打、多打各扣多少（对数似然）；同一个键连着多出一下更常见，扣得少
-    private static let swapCost: Float = 4.5
-    private static let missCost: Float = 6.5
-    private static let extraCost: Float = 6.0
+    private static let swapCost: Float = 4.0
+    private static let missCost: Float = 5.0
+    private static let extraCost: Float = 5.0
     private static let doubleCost: Float = 3.5
 
     public static let learnRate: Float = 0.06

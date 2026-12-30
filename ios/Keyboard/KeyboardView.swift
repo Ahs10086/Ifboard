@@ -389,8 +389,8 @@ final class KeyboardView: UIView {
     private static let repeatInterval: TimeInterval = 0.055
     private static let swipeSymbolThreshold: CGFloat = 36
     private static let swipeSymbolRevertThreshold: CGFloat = 24
-    private static let spaceCursorStep: CGFloat = 10
-    private static let cursorLineStep: CGFloat = 22
+    private static let spaceCursorStep: CGFloat = 14
+    private static let cursorLineStep: CGFloat = 28
     private static let backspaceSwipeStep: CGFloat = 14
     private static let backspaceClearMinUp: CGFloat = 28
     private static let backspaceClearPreUp: CGFloat = 16
@@ -399,8 +399,8 @@ final class KeyboardView: UIView {
     private static let slideLineFadeDuration: CFTimeInterval = 0.14
     private static let rippleExpandDuration: CFTimeInterval = 0.12
     private static let rippleFadeDuration: CFTimeInterval = 0.20
-    private static let glideSlop: CGFloat = 8.0
-    private static let glidePreviewInterval: CFTimeInterval = 0.045
+    private static let glideSlop: CGFloat = 6.0
+    private static let glidePreviewInterval: CFTimeInterval = 0.06
 
     private enum GlideState {
         case idle

@@ -9,9 +9,9 @@
 import UIKit
 
 final class GlideTrailLayer: CAShapeLayer {
-    static let trailWidth: CGFloat = 6.5
-    static let trailDuration: CFTimeInterval = 0.32
-    static let trailAlpha: Float = 190.0 / 255.0
+    static let trailWidth: CGFloat = 9.0
+    static let trailDuration: CFTimeInterval = 0.45
+    static let trailAlpha: Float = 220.0 / 255.0
 
     private var scratchL: [CGPoint] = []
     private var scratchR: [CGPoint] = []
