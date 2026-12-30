@@ -338,6 +338,23 @@ final class GlideTypoCoreTests: XCTestCase {
         let s6 = tc.suggest(rimeCandidateTexts: ["井天天玩", "今天"], geometry: g)
         XCTAssertTrue(s6.prefix(2).contains { $0.word == "今天天气怎么样" },
                       "wi 变体未进前二: \(s6.map { $0.word })")
+
+        // 上下文联想：先选「今天」，再打 tianqi 首选「天气」
+        let tc2 = makeCorrector(mode: .pinyin)
+        tc2.noteCommitted(word: "今天")
+        for ch in "tianqi" { tap(tc2, ch, g: g) }
+        let s7 = tc2.suggest(rimeCandidateTexts: ["天起", "天气"], geometry: g)
+        XCTAssertEqual(s7.first?.word, "天气", "上下文未生效: \(s7.map { $0.word })")
+        XCTAssertEqual(s7.first?.promotePrimary, true)
+
+        // 本地学习：反复选某词后加分（不联网，只记本地计数）
+        let tc3 = makeCorrector(mode: .pinyin)
+        for _ in 0..<5 { tc3.noteCommitted(word: "天气") }
+        tc3.noteCommitted(word: "今天")
+        for ch in "tianqi" { tap(tc3, ch, g: g) }
+        let s8 = tc3.suggest(rimeCandidateTexts: ["天起", "天气"], geometry: g)
+        XCTAssertEqual(s8.first?.word, "天气")
+        tc3.clearContextLearning()
     }
 
     // MARK: - 5. 触摸习惯学习、限幅、JSON 持久化与云同步合并（对齐安卓 TypoCorrectorSyncTest）

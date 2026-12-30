@@ -121,6 +121,9 @@ public final class TypoCorrector {
     public static let touchModelDirName = "_touch_model"
     public static let touchModelFileName = "touch_model.json"
     private static let declinedFileName = "declined.txt"
+    private static let contextLearnFileName = "context_learn.json"
+    private static let maxLearnedWords = 2000
+    private static let maxLearnedBigrams = 3000
     private static let maxDeclined = 200
 
     // 标准 QWERTY 默认中心点（未拿到动态 Geometry 时兜底）
@@ -168,6 +171,11 @@ public final class TypoCorrector {
     private var promoted: (typed: String, suggestion: Suggestion)?
     /// 顶上去却没被要的纠正；再遇到就只放在第二位，不再抢首位
     private var declined: [String] = []
+    /// 上下文联想：最近上屏的词（最多 3 个），影响后续候选排序
+    private var contextWords: [String] = []
+    /// 本地学习：选词次数与词对次数，只存键盘本地文件，不联网
+    private var learnedWordCounts: [String: Int] = [:]
+    private var learnedBigramCounts: [String: Int] = [:]
 
     // 反查词典缓存（用于 Rime 候选选中时反查真实编码）与全拼音节前缀缓存
     private var reverseDictId: ObjectIdentifier?
@@ -227,8 +235,13 @@ public final class TypoCorrector {
         ioQueue.async { [weak self] in
             guard let self else { return }
             let savedDeclined = Self.readDeclined(besides: fileURL)
+            let savedLearned = Self.readContextLearning(besides: fileURL)
             self.lock.lock()
             if self.storageFileURL == fileURL && self.declined.isEmpty { self.declined = savedDeclined }
+            if self.storageFileURL == fileURL && self.learnedWordCounts.isEmpty {
+                self.learnedWordCounts = savedLearned.0
+                self.learnedBigramCounts = savedLearned.1
+            }
             self.lock.unlock()
             guard let text = try? String(contentsOf: fileURL, encoding: .utf8),
                   let parsed = Self.parsePayload(text) else {
@@ -300,10 +313,14 @@ public final class TypoCorrector {
         updatedAt = now
         resetAt = now
         declined.removeAll()
+        contextWords.removeAll()
+        learnedWordCounts.removeAll()
+        learnedBigramCounts.removeAll()
         let payload = currentPayloadLocked()
         let url = storageFileURL
         lock.unlock()
         persistDeclined([], besides: url)
+        persistContextLearning(besides: url)
         persistAsync(payload: payload, to: url)
     }
 
@@ -393,6 +410,7 @@ public final class TypoCorrector {
     /// 将反查词典建表与 EMA 更新全部移至 `ioQueue`，避免首次选词阻塞主线程 10~30ms。
     public func onEngineCandidateSelectedAsync(word: String) {
         guard !word.isEmpty else { return }
+        noteCommitted(word: word)
         lock.lock()
         guard !taps.isEmpty else {
             lock.unlock()
@@ -471,6 +489,7 @@ public final class TypoCorrector {
 
     /// 选中了 Rime 原生候选：优先反查词典真实编码以兼容 Rime 自带纠错，再退回合法音节直学
     public func onEngineCandidateSelected(word: String) {
+        if !word.isEmpty { noteCommitted(word: word) }
         var payloadToPersist: (SyncPayload, URL?)? = nil
         var typedCode: String?
         lock.lock()
@@ -538,6 +557,7 @@ public final class TypoCorrector {
         taps.removeAll(keepingCapacity: true)
         lock.unlock()
         if !code.isEmpty, let dict = glide.dict(for: mode), let i = dict.codeToIdx?[code] {
+            noteCommitted(word: dict.outputs[i])
             learner.onTyped(mode: mode, code: code, word: dict.outputs[i])
         }
         if let (payload, url) = payloadToPersist {
@@ -574,7 +594,7 @@ public final class TypoCorrector {
         // 锁里只拷一份按键快照（微秒级），束搜索本身不持锁：以前整段搜索持锁 15~40 ms，主线程按键 recordTap 会被卡住
         lock.lock()
         let m = _mode
-        let st = SearchState(taps: taps, geom: g ?? lastGeometry, offX: offX, offY: offY, mode: m, declined: declined)
+        let st = SearchState(taps: taps, geom: g ?? lastGeometry, offX: offX, offY: offY, mode: m, declined: declined, contextWords: contextWords, learnedWordCounts: learnedWordCounts, learnedBigramCounts: learnedBigramCounts)
         lock.unlock()
         let list = m == .pinyin
             ? suggestPinyin(st, rimeCandidateTexts: rimeCandidateTexts)
@@ -587,6 +607,136 @@ public final class TypoCorrector {
         }
         lock.unlock()
         return list
+    }
+
+    // MARK: - 上下文联想与本地学习（只存本地，不联网）
+
+    /// 词上屏后记上下文与本地词频；完全访问不开也能存（键盘自己的容器）
+    public func noteCommitted(word: String) {
+        let w = word.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !w.isEmpty, Self.cjkCount(w) > 0, w.count <= 12 else { return }
+        lock.lock()
+        if let prev = contextWords.last, prev != w {
+            let key = prev + "\u{1}" + w
+            learnedBigramCounts[key, default: 0] += 1
+            if learnedBigramCounts.count > Self.maxLearnedBigrams {
+                learnedBigramCounts = Dictionary(uniqueKeysWithValues: learnedBigramCounts.sorted { $0.value > $1.value }.prefix(Self.maxLearnedBigrams).map { ($0.key, $0.value) })
+            }
+        }
+        learnedWordCounts[w, default: 0] += 1
+        if learnedWordCounts.count > Self.maxLearnedWords {
+            learnedWordCounts = Dictionary(uniqueKeysWithValues: learnedWordCounts.sorted { $0.value > $1.value }.prefix(Self.maxLearnedWords).map { ($0.key, $0.value) })
+        }
+        contextWords.append(w)
+        if contextWords.count > 3 { contextWords.removeFirst(contextWords.count - 3) }
+        let url = storageFileURL
+        lock.unlock()
+        persistContextLearning(besides: url)
+    }
+
+    /// 清除上下文与本地学习记录（设置页重置触摸习惯时一并清）
+    public func clearContextLearning() {
+        lock.lock()
+        contextWords.removeAll()
+        learnedWordCounts.removeAll()
+        learnedBigramCounts.removeAll()
+        let url = storageFileURL
+        lock.unlock()
+        persistContextLearning(besides: url)
+    }
+
+    private func persistContextLearning(besides url: URL?) {
+        guard let dir = url?.deletingLastPathComponent() else { return }
+        lock.lock()
+        let words = learnedWordCounts
+        let bigrams = learnedBigramCounts
+        lock.unlock()
+        ioQueue.async {
+            let obj: [String: Any] = ["words": words, "bigrams": bigrams]
+            guard let data = try? JSONSerialization.data(withJSONObject: obj) else { return }
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            try? data.write(to: dir.appendingPathComponent(Self.contextLearnFileName), options: .atomic)
+        }
+    }
+
+    private static func readContextLearning(besides url: URL) -> ([String: Int], [String: Int]) {
+        let file = url.deletingLastPathComponent().appendingPathComponent(contextLearnFileName)
+        guard let data = try? Data(contentsOf: file),
+              let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return ([:], [:]) }
+        func ints(_ v: Any?) -> [String: Int] {
+            guard let d = v as? [String: Any] else { return [:] }
+            var out: [String: Int] = [:]
+            for (k, val) in d { if let n = intFromAny(val), n > 0 { out[k] = min(n, 10000) } }
+            return out
+        }
+        return (ints(obj["words"]), ints(obj["bigrams"]))
+    }
+
+    /// 内置常用搭配表（词对加分，查表 O(1)；约 160 对，内存可忽略）
+    private static let collocations: [String: Float] = {
+        let pairs: [(String, String, Float)] = [
+            ("今天", "天气", 3.0), ("明天", "天气", 3.0), ("天气", "怎么样", 3.0), ("天气", "不错", 2.0),
+            ("你", "在", 1.5), ("在", "干什么", 3.0), ("干", "什么", 3.0), ("你", "好", 2.0),
+            ("谢谢", "你", 2.0), ("我", "知道", 2.0), ("我", "觉得", 2.0), ("我", "想", 1.5),
+            ("怎么", "回事", 2.5), ("怎么", "办", 2.0), ("什么", "时候", 2.5), ("什么", "意思", 2.5),
+            ("没", "关系", 2.5), ("没", "问题", 2.5), ("没", "事", 2.0), ("有", "时间", 2.0),
+            ("没有", "时间", 2.0), ("现在", "几点", 2.5), ("几点", "了", 2.0), ("明天", "见", 2.5),
+            ("晚上", "见", 2.0), ("早上", "好", 2.5), ("晚安", "了", 1.5), ("吃饭", "了", 2.0),
+            ("吃", "饭", 2.0), ("喝", "水", 2.0), ("回家", "了", 2.0), ("到家", "了", 2.0),
+            ("路上", "小心", 2.5), ("注意", "安全", 2.5), ("身体", "健康", 2.5), ("生日", "快乐", 3.0),
+            ("新年", "快乐", 3.0), ("恭喜", "发财", 3.0), ("万事", "如意", 3.0), ("一帆", "风顺", 3.0),
+            ("工作", "顺利", 2.5), ("学习", "进步", 2.5), ("非常", "感谢", 2.5), ("十分", "感谢", 2.0),
+            ("不好", "意思", 2.5), ("对不起", "了", 1.5), ("没关系", "的", 1.5), ("真的", "吗", 2.0),
+            ("是", "真的", 2.0), ("我", "爱你", 2.5), ("想", "你", 2.0), ("喜欢", "你", 2.0),
+            ("一起", "去", 2.0), ("一起", "吃饭", 2.5), ("出去", "玩", 2.0), ("出去", "吃", 1.5),
+            ("打", "电话", 2.5), ("发", "消息", 2.5), ("回", "消息", 2.5), ("看", "手机", 2.0),
+            ("玩", "手机", 2.0), ("玩", "游戏", 2.5), ("打", "游戏", 2.5), ("看", "电影", 2.5),
+            ("听", "音乐", 2.5), ("买", "东西", 2.0), ("卖", "东西", 1.5), ("花", "钱", 2.0),
+            ("赚钱", "了", 2.0), ("没钱", "了", 2.0), ("有钱", "了", 1.5), ("多少钱", "啊", 2.0),
+            ("太贵", "了", 2.0), ("便宜", "点", 2.0), ("好", "吃", 2.0), ("好", "喝", 2.0),
+            ("好", "看", 2.0), ("好", "听", 2.0), ("好", "玩", 2.0), ("真", "好", 1.5),
+            ("太", "好了", 2.0), ("太", "累了", 2.0), ("好", "累", 2.0), ("想", "睡觉", 2.5),
+            ("去", "睡觉", 2.5), ("早点", "休息", 2.5), ("好好", "休息", 2.5), ("注意", "身体", 2.5),
+            ("感冒", "了", 2.0), ("发烧", "了", 2.0), ("头疼", "了", 1.5), ("肚子", "疼", 2.0),
+            ("去", "医院", 2.5), ("看", "医生", 2.5), ("吃", "药", 2.0), ("喝", "热水", 2.0),
+            ("多喝", "热水", 2.5), ("下雨", "了", 2.5), ("下雪", "了", 2.5), ("刮风", "了", 2.0),
+            ("天冷", "了", 2.0), ("天热", "了", 2.0), ("穿", "衣服", 2.0), ("多穿", "点", 2.0),
+            ("上班", "了", 2.0), ("下班", "了", 2.5), ("加班", "了", 2.0), ("开会", "了", 2.0),
+            ("放假", "了", 2.5), ("休息", "了", 2.0), ("周末", "愉快", 2.5), ("假期", "愉快", 2.5),
+            ("一路", "平安", 3.0), ("一路", "顺风", 3.0), ("旅途", "愉快", 2.5), ("玩得", "开心", 2.5),
+            ("开心", "就好", 2.0), ("高兴", "就好", 2.0), ("别", "担心", 2.5), ("不用", "担心", 2.5),
+            ("放心", "吧", 2.0), ("没事", "的", 2.0), ("会好", "的", 2.0), ("加油", "啊", 2.0),
+            ("努力", "工作", 2.0), ("好好", "学习", 2.5), ("天天", "向上", 2.5), ("越来越", "好", 2.5),
+            ("越来越", "贵", 2.0), ("越来越", "冷", 2.0), ("越来越", "热", 2.0), ("越来越", "多", 1.5),
+            ("中国", "人民", 2.0), ("中国", "银行", 2.0), ("人民", "银行", 2.5), ("北京", "时间", 2.5),
+            ("上海", "交通", 1.5), ("广州", "天气", 2.0), ("深圳", "天气", 2.0), ("香港", "天气", 2.0),
+            ("手机", "号码", 2.5), ("电话", "号码", 2.5), ("微信", "好友", 2.0), ("加", "微信", 2.5),
+            ("扫", "二维码", 2.5), ("付", "钱", 2.0), ("收", "钱", 2.0), ("转账", "了", 2.0),
+            ("收到", "了", 2.5), ("知道", "了", 2.5), ("明白", "了", 2.5), ("清楚", "了", 2.0),
+            ("听懂", "了", 2.5), ("看懂", "了", 2.5), ("学会", "了", 2.5), ("记住", "了", 2.5),
+            ("忘记", "了", 2.5), ("想起", "来了", 2.0), ("等一", "下", 2.5), ("等", "一下", 2.5),
+            ("马上", "就", 2.0), ("马上", "到", 2.5), ("快", "到了", 2.5), ("已经", "到了", 2.5),
+            ("还没", "到", 2.0), ("在路", "上", 2.0), ("在", "路上", 2.5), ("出门", "了", 2.0),
+            ("进门", "了", 1.5), ("开门", "了", 1.5), ("关门", "了", 1.5), ("开车", "小心", 2.5),
+            ("坐", "地铁", 2.5), ("坐", "公交", 2.5), ("打", "车", 2.0), ("骑", "车", 2.0),
+            ("走路", "去", 2.0), ("跑步", "去", 1.5), ("运动", "一下", 2.0), ("锻炼", "身体", 2.5),
+        ]
+        var out: [String: Float] = [:]
+        out.reserveCapacity(pairs.count)
+        for (a, b, v) in pairs { out[a + "\u{1}" + b] = v }
+        return out
+    }()
+
+    /// 上下文+搭配+本地学习对候选词的加分
+    private static func contextBonus(_ st: SearchState, prev: String?, word: String) -> Float {
+        var bonus: Float = 0
+        if let prev, !prev.isEmpty {
+            let key = prev + "\u{1}" + word
+            bonus += collocations[key] ?? 0
+            if let c = st.learnedBigramCounts[key] { bonus += min(3.0, log1p(Float(c)) * 1.2) }
+        }
+        if let c = st.learnedWordCounts[word] { bonus += min(2.5, log1p(Float(c)) * 0.9) }
+        return bonus
     }
 
     // MARK: - 用户否掉的纠正
@@ -626,6 +776,9 @@ public final class TypoCorrector {
         let offY: [Float]
         let mode: GlideTyping.Mode
         let declined: [String]
+        let contextWords: [String]
+        let learnedWordCounts: [String: Int]
+        let learnedBigramCounts: [String: Int]
         var typed: String { String(taps.map { $0.ch }) }
     }
 
@@ -789,7 +942,12 @@ public final class TypoCorrector {
     private func ensureLoadedLocked() {
         guard !hasLoadedFromDisk else { return }
         hasLoadedFromDisk = true
-        if let url = storageFileURL { declined = Self.readDeclined(besides: url) }
+        if let url = storageFileURL {
+            declined = Self.readDeclined(besides: url)
+            let learned = Self.readContextLearning(besides: url)
+            learnedWordCounts = learned.0
+            learnedBigramCounts = learned.1
+        }
         guard let url = storageFileURL,
               let text = try? String(contentsOf: url, encoding: .utf8),
               let parsed = Self.parsePayload(text) else {
@@ -1161,7 +1319,7 @@ public final class TypoCorrector {
         // 整句容错：纠错字典只有 ≤4 字词，长句中间错一位旧路径联想不出来。
         // 生成一字之差的拼音变体（邻键错位/漏字母/多字母/顺序颠倒），
         // 用字典分词打分拼整句，Rime 首选不完整或拼音切不开时整句排第一。
-        if n >= 6 && (promotePrimary || complete >= 4) {
+        if n >= 6 && (promotePrimary || complete >= 4 || !st.contextWords.isEmpty) {
             let raw = Self.sentenceSuggestions(st, typed: typed, dict: dict, codeToIdx: codeToIdx)
             let sentence = raw
                 .filter { $0.word != topText && !st.declined.contains(Self.declinedKey(st.mode, typed, $0.code)) }
@@ -1173,6 +1331,11 @@ public final class TypoCorrector {
             // 变体分高于原拼音整句分时以非置顶插入（Rime 首选仍第一，
             // 高频变体进候选前列，如 han→干）；干净打对时原句分最高，
             // 变体分压不过，不插入、不翻转（如 gan 本身、tan 不被翻）。
+            if let first = sentence.first, !st.contextWords.isEmpty,
+               contextBonus(st, prev: st.contextWords.last, word: first.word) >= 2.0,
+               first.word != topText {
+                return sentence
+            }
             if let first = sentence.first,
                let literal = raw.first(where: { $0.code == typed }),
                first.score > literal.score {
@@ -1281,17 +1444,22 @@ public final class TypoCorrector {
             let m = code.count
             var dpScore = [Float](repeating: -.greatestFiniteMagnitude, count: m + 1)
             var dpWord = [String](repeating: "", count: m + 1)
+            var dpLast = [String](repeating: "", count: m + 1)
             dpScore[0] = 0
+            dpLast[0] = st.contextWords.last ?? ""
             for i in 0..<m where dpScore[i] > -.greatestFiniteMagnitude / 2 {
                 let maxLen = min(18, m - i)
                 for len in 1...maxLen {
                     let sub = String(decoding: code[i..<(i + len)], as: UTF8.self)
                     guard let idx = codeToIdx[sub] else { continue }
                     // 词频先验约 9~14.5，每词扣 15 近似对数概率，长词整句才胜过碎词拼接
+                    let w = dict.outputs[idx]
                     let sc = dpScore[i] + dict.freq[idx] + (dict.user?[idx] ?? 0) - 16.0
+                        + contextBonus(st, prev: dpLast[i], word: w)
                     if sc > dpScore[i + len] {
                         dpScore[i + len] = sc
-                        dpWord[i + len] = dpWord[i] + dict.outputs[idx]
+                        dpWord[i + len] = dpWord[i] + w
+                        dpLast[i + len] = w
                     }
                 }
             }
@@ -1344,7 +1512,7 @@ public final class TypoCorrector {
         }
 
         return best
-            .filter { $0.value.score > -4.0 * Float(cjkCount($0.key)) - 4 && cjkCount($0.key) >= 3 }
+            .filter { $0.value.score > -4.0 * Float(cjkCount($0.key)) - 4 && cjkCount($0.key) >= (st.contextWords.isEmpty ? 3 : 2) }
             .sorted { $0.value.score > $1.value.score }
             .prefix(4)
             .map { Suggestion(word: $0.key, code: $0.value.code, promotePrimary: true, score: $0.value.score) }
@@ -1403,6 +1571,7 @@ public final class TypoCorrector {
             guard let idx = codeToIdx[item.code] else { continue }
             let word = dict.outputs[idx]
             let freq = dict.freq[idx] + (user?[idx] ?? 0)
+                + contextBonus(st, prev: st.contextWords.last, word: word) / max(Self.freqWeight, 0.01)
             if word == topWord { topScore = max(topScore, item.ll - literalLl + Self.freqWeight * (freq - literalPrior)) }
             if !wordOk(word) || seenWords.contains(word) { continue }
             let spatialDrop = literalLl - item.ll
