@@ -25,6 +25,7 @@ final class SettingsStore: ObservableObject {
 
     @Published var expandToolbarByDefault: Bool { didSet { settings.expandToolbarByDefault = expandToolbarByDefault } }
     @Published var translateShowScheme: Bool { didSet { settings.translateShowScheme = translateShowScheme } }
+    @Published var translateOnlineEnabled: Bool { didSet { settings.translateOnlineEnabled = translateOnlineEnabled } }
     @Published var toolbarNumRowOnPassword: Bool { didSet { settings.toolbarNumRowOnPassword = toolbarNumRowOnPassword } }
     @Published var resetKeyboardOnFocusChange: Bool { didSet { settings.resetKeyboardOnFocusChange = resetKeyboardOnFocusChange } }
     @Published var popupOnKeyPress: Bool { didSet { settings.popupOnKeyPress = popupOnKeyPress } }
@@ -218,6 +219,7 @@ final class SettingsStore: ObservableObject {
 
         expandToolbarByDefault = settings.expandToolbarByDefault
         translateShowScheme = settings.translateShowScheme
+        translateOnlineEnabled = settings.translateOnlineEnabled
         toolbarNumRowOnPassword = settings.toolbarNumRowOnPassword
         resetKeyboardOnFocusChange = settings.resetKeyboardOnFocusChange
         popupOnKeyPress = settings.popupOnKeyPress
@@ -321,6 +323,7 @@ final class SettingsStore: ObservableObject {
 
         expandToolbarByDefault = settings.expandToolbarByDefault
         translateShowScheme = settings.translateShowScheme
+        translateOnlineEnabled = settings.translateOnlineEnabled
         toolbarNumRowOnPassword = settings.toolbarNumRowOnPassword
         resetKeyboardOnFocusChange = settings.resetKeyboardOnFocusChange
         popupOnKeyPress = settings.popupOnKeyPress

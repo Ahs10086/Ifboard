@@ -426,8 +426,10 @@ final class TranslatePanelView: UIView {
             lastInsertedTranslation = ""
             translatedForSource = ""
             delegate?.translatePanelDidCommitTranslation(self)
-        } else if hasFullAccess {
+        } else if useOnline {
             requestTranslation(query: query, sl: srcCode, tl: dstCode, commitImmediately: true)
+        } else if let offline = OfflineTranslator.translate(query, from: srcCode, to: dstCode) {
+            showTranslation(offline, for: query, commitImmediately: true)
         } else {
             delegate?.translatePanel(self, didUpdateTranslationMarkedText: query)
             delegate?.translatePanelDidCommitTranslation(self)
@@ -469,6 +471,12 @@ final class TranslatePanelView: UIView {
         saveLangsAndRetranslate()
     }
 
+    /// 在线翻译只在用户在设置里打开开关、且已允许完全访问时才走；
+    /// 默认关，关时绝不联网，只用内置离线词典。
+    private var useOnline: Bool {
+        hasFullAccess && SharedSettings.shared.translateOnlineEnabled
+    }
+
     // MARK: 翻译请求
 
     private func scheduleTranslate() {
@@ -483,15 +491,18 @@ final class TranslatePanelView: UIView {
             }
             return
         }
-        guard hasFullAccess else {
-            statusHint = "需开启「允许完全访问」以使用在线翻译"
-            updateInputDisplay()
-            return
-        }
         let sl = srcCode
         let tl = dstCode
-        debounceTimer = Timer.scheduledTimer(withTimeInterval: 0.35, repeats: false) { [weak self] _ in
-            self?.requestTranslation(query: q, sl: sl, tl: tl, commitImmediately: false)
+        if useOnline {
+            debounceTimer = Timer.scheduledTimer(withTimeInterval: 0.35, repeats: false) { [weak self] _ in
+                self?.requestTranslation(query: q, sl: sl, tl: tl, commitImmediately: false)
+            }
+        } else if let offline = OfflineTranslator.translate(q, from: sl, to: tl) {
+            // 离线词典即时出结果，不联网、不需完全访问
+            showTranslation(offline, for: q, commitImmediately: false)
+        } else {
+            statusHint = "离线翻译只支持中英互译，其他语言请在设置打开「在线翻译」"
+            updateInputDisplay()
         }
     }
 
@@ -696,7 +707,7 @@ final class TranslatePanelView: UIView {
         let showScheme = SharedSettings.shared.translateShowScheme
         schemeLabel.isHidden = !showScheme
         schemeWidth?.constant = showScheme ? 60 : 0
-        schemeLabel.text = !hasFullAccess ? "未联网" : microsoft ? "微软翻译" : "谷歌翻译"
+        schemeLabel.text = !useOnline ? "离线翻译" : microsoft ? "微软翻译" : "谷歌翻译"
         schemeLabel.accessibilityLabel = "现在用的方案：\(schemeLabel.text ?? "")"
         schemeLabel.textColor = theme.candidateComment
         schemeLabel.backgroundColor = theme.candidateComment.withAlphaComponent(0.12)
@@ -712,8 +723,8 @@ final class TranslatePanelView: UIView {
         } else if let statusHint {
             inputLabel.text = statusHint
             inputLabel.textColor = theme.candidateComment
-        } else if !hasFullAccess {
-            inputLabel.text = "需开启「允许完全访问」以使用在线翻译"
+        } else if !useOnline {
+            inputLabel.text = "离线中英互译，在这里输入"
             inputLabel.textColor = theme.candidateComment
         } else {
             inputLabel.text = "在这里输入要翻译的内容"

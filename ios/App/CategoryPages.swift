@@ -839,6 +839,13 @@ struct KeysSettingsView: View {
                 .settingAnchor("translateShowScheme", highlightedId: highlightedId)
 
                 SettingToggleRow(
+                    title: "在线翻译（默认关）",
+                    note: SettingDescriptions.translateOnline,
+                    isOn: $store.translateOnlineEnabled
+                )
+                .settingAnchor("translateOnlineEnabled", highlightedId: highlightedId)
+
+                SettingToggleRow(
                     title: "切换输入框时重置到字母键盘",
                     note: SettingDescriptions.resetKeyboardOnFocusChange,
                     isOn: $store.resetKeyboardOnFocusChange

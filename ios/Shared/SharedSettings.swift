@@ -251,6 +251,7 @@ enum SettingDescriptions {
 
     static let expandToolbarByDefault = "没在打字时，键盘上方一直显示工具栏（翻译、剪贴板、表情等），和 Gboard 一样"
     static let translateShowScheme = "翻译框右边写着现在用的是哪家，如「谷歌翻译」"
+    static let translateOnline = "默认关：只用内置离线词典中英互译，不联网、不需完全访问。打开后才联网调谷歌/微软免费接口，且只发送翻译框里的文字；同时需开启「允许完全访问」"
     static let toolbarNumRowOnPassword = "输入密码时在工具栏位置显示一排数字，方便输入数字密码"
     static let resetKeyboardOnFocusChange = "切换到另一个输入框时，自动回到字母键盘（而不是停在符号或表情页）"
     static let popupOnKeyPress = "按下按键时在上方弹出放大的字符气泡"
@@ -303,6 +304,7 @@ final class SharedSettings {
 
         static let expandToolbarByDefault = "ifboard.kb.expand_toolbar_by_default"
         static let translateShowScheme = "ifboard.translate.show_scheme"
+        static let translateOnline = "ifboard.translate.online_enabled"
         static let toolbarNumRowOnPassword = "ifboard.kb.toolbar_num_row_on_password"
         static let resetKeyboardOnFocusChange = "ifboard.kb.reset_keyboard_on_focus_change"
         static let popupOnKeyPress = "ifboard.kb.popup_on_key_press"
@@ -752,6 +754,13 @@ final class SharedSettings {
     var translateShowScheme: Bool {
         get { bool(forKey: Key.translateShowScheme, default: true) }
         set { defaults.set(newValue, forKey: Key.translateShowScheme) }
+    }
+
+    /// 在线翻译开关（默认关）。关时翻译只走内置离线词典，绝不联网；
+    /// 开时才调谷歌/微软免费接口，且只发送翻译框里的文字（还需完全访问）。
+    var translateOnlineEnabled: Bool {
+        get { bool(forKey: Key.translateOnline, default: false) }
+        set { defaults.set(newValue, forKey: Key.translateOnline) }
     }
 
     var toolbarNumRowOnPassword: Bool {
