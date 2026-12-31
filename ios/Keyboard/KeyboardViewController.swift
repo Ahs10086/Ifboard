@@ -2192,6 +2192,7 @@ final class KeyboardViewController: UIInputViewController,
             clearEnglishSuggestions()
             keyboard.cancelAllInteractions()
             refreshStatusPanelItems()
+            statusPanel.scrollToTop()
             transitionPanels(from: outgoing, to: statusPanel, animated: useAnim)
         } else {
             transitionPanels(from: statusPanel, to: keyboard, animated: useAnim)
@@ -4149,6 +4150,10 @@ final class KeyboardViewController: UIInputViewController,
 
         case .clipboard:
             setClipboardPanelOpen(true)
+
+        case .translate:
+            // setTranslatePanelOpen 内部会关掉工具面板等覆盖面板
+            setTranslatePanelOpen(true)
 
         case .settings:
             if !openHostApp(route: "settings") {

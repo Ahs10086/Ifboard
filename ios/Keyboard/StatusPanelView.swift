@@ -23,6 +23,7 @@ struct StatusTileItem: Equatable {
         case emojiPanel = "a:EmojiPanel"
         case clipboard = "a:Clipboard"
         case settings = "a:Settings"
+        case translate = "a:Translate"
     }
 
     enum Icon: Equatable {
@@ -71,6 +72,7 @@ final class StatusPanelView: UIView, UICollectionViewDataSource, UICollectionVie
     private(set) var isEditMode = false
     private let editButton = UIButton(type: .system)
     private let headerLabel = UILabel()
+    private let headerBackgroundView = UIVisualEffectView()
     private var currentSchema: RimeSchema = .rimeIce
     private let collectionView: UICollectionView
     private var draggingIndexPath: IndexPath?
@@ -174,6 +176,15 @@ final class StatusPanelView: UIView, UICollectionViewDataSource, UICollectionVie
     }
 
     private func setupEditHeader() {
+        // 固定标题下加毛玻璃底条：磁贴滚动时从标题下方钻过，不再与「工具/自定义」文字重叠
+        headerBackgroundView.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(headerBackgroundView)
+        NSLayoutConstraint.activate([
+            headerBackgroundView.leadingAnchor.constraint(equalTo: leadingAnchor),
+            headerBackgroundView.trailingAnchor.constraint(equalTo: trailingAnchor),
+            headerBackgroundView.topAnchor.constraint(equalTo: topAnchor),
+            headerBackgroundView.heightAnchor.constraint(equalToConstant: 40),
+        ])
         headerLabel.text = "工具"
         headerLabel.font = GboardFont.font(ofSize: 14)
         headerLabel.translatesAutoresizingMaskIntoConstraints = false
@@ -194,6 +205,7 @@ final class StatusPanelView: UIView, UICollectionViewDataSource, UICollectionVie
 
     private func applyEditHeaderTheme() {
         let theme = KeyStyle.theme(isDark)
+        headerBackgroundView.effect = UIBlurEffect(style: isDark ? .dark : .light)
         headerLabel.textColor = theme.keyText
         editButton.setTitleColor(theme.keyText, for: .normal)
     }
@@ -474,6 +486,14 @@ final class StatusPanelView: UIView, UICollectionViewDataSource, UICollectionVie
 
     func refreshTheme() {
         applyTheme()
+    }
+
+    /// 打开面板时回到顶部，避免上次滚动位置让第一排磁贴压到标题行
+    func scrollToTop() {
+        collectionView.setContentOffset(
+            CGPoint(x: 0, y: -collectionView.adjustedContentInset.top),
+            animated: false
+        )
     }
 
     func hideOverlays() {
@@ -1032,6 +1052,12 @@ final class StatusPanelView: UIView, UICollectionViewDataSource, UICollectionVie
                 active: oneHandedMode.isEnabled
             ),
             StatusTileItem(
+                kind: .translate,
+                label: "翻译",
+                icon: .material(.translate),
+                active: false
+            ),
+            StatusTileItem(
                 kind: .resizeKeyboard,
                 label: "调节大小",
                 icon: .text("⤢"),
@@ -1164,6 +1190,11 @@ final class StatusPanelView: UIView, UICollectionViewDataSource, UICollectionVie
         if rank[StatusTileItem.Kind.resizeKeyboard.rawValue] == nil {
             rank[StatusTileItem.Kind.resizeKeyboard.rawValue] =
                 (rank[StatusTileItem.Kind.oneHanded.rawValue] ?? -1) + 0.5
+        }
+        // 「翻译」磁贴同理：旧排序里没有时紧跟单手模式之后，第一屏就能看到
+        if rank[StatusTileItem.Kind.translate.rawValue] == nil {
+            rank[StatusTileItem.Kind.translate.rawValue] =
+                (rank[StatusTileItem.Kind.oneHanded.rawValue] ?? -1) + 0.4
         }
         return defaults.enumerated().sorted { a, b in
             let ra = rank[a.element.orderKey] ?? Double.greatestFiniteMagnitude
